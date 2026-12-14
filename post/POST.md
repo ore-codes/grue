@@ -94,7 +94,7 @@ You can see the moment it happens. In seed 0, the model calls a tool on most tur
 
 The odd part: the prompt attribute on the span still holds the full prompt. Sentry records what I sent, not what the model saw. Only the token count gives it away.
 
-![Max input tokens per model call for one local game: a straight climb, then a flat line at 4,096](shots/a-token-ceiling.png)
+![Max input tokens per model call for one local game: a straight climb, then a flat line at 4,096](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/a-token-ceiling.png)
 *Input tokens per call, local seed 0. They climb every turn until turn 55, then sit at 4,041-4,095 for the rest of the game.*
 
 ### 2. the same bug, but loud
@@ -110,7 +110,7 @@ Requested input length 47336 exceeds maximum input length 32767
 
 Same root cause: a history with no limit. The local model failed silently, and the hosted model failed loudly, as a Sentry issue linked to the trace it came from. Two symptoms that look nothing alike, and one bug underneath them.
 
-![Sentry issue GRUE-1: BadRequestError, requested input length 35484 exceeds maximum input length 32767](shots/e-bad-request.png)
+![Sentry issue GRUE-1: BadRequestError, requested input length 35484 exceeds maximum input length 32767](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/e-bad-request.png)
 *GRUE-1: 15 events, every one a hosted game that asked for more context than the model has.*
 
 ### 3. the tool calls that weren't
@@ -125,7 +125,7 @@ The model was writing tool calls as text instead of making them. It happened in 
 
 None of my fixes touched this one. It's in every hosted game of every version, 40 out of 40.
 
-![Hosted seed 2, turn 12: the reply contains four !function_call lines as text, and only one execute_tool span exists](shots/d-fake-tool-call.png)
+![Hosted seed 2, turn 12: the reply contains four !function_call lines as text, and only one execute_tool span exists](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/d-fake-tool-call.png)
 *Four tool calls written as text. One real `execute_tool` span. The other three never happened.*
 
 ### 4. "I don't know the word 'use'"
@@ -138,7 +138,7 @@ None of my fixes touched this one. It's in every hosted game of every version, 4
 
 Every one of those spans returned without an error.
 
-![Explore, spans where grue.parser_rejected is true, grouped by command: examine all 341, enter building 118, examine building 97](shots/c-parser-rejected.png)
+![Explore, spans where grue.parser_rejected is true, grouped by command: examine all 341, enter building 118, examine building 97](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/c-parser-rejected.png)
 *Every rejected command across the games, grouped. `examine all` alone: 341.*
 
 ### fixing it, one change at a time
@@ -175,7 +175,7 @@ The notes fix limited *turns*. Nobody had limited *calls*. Ironically, it had tr
 
 The local model does it too, just rarely. Once the budget below was in, two local games had 267 and 343 calls skipped. The same runaway pattern was behind the 35-minute timeouts in earlier local games: the model generating past its own context while Ollama shifted the window to let it.
 
-![Trace waterfall, turn 70: invoke_agent with 348 children; the chat span took 4.96 minutes, 2414% slower than average, 6.5K in and 16K out](shots/f-burst.png)
+![Trace waterfall, turn 70: invoke_agent with 348 children; the chat span took 4.96 minutes, 2414% slower than average, 6.5K in and 16K out](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/f-burst.png)
 
 ### the budget
 
@@ -226,9 +226,9 @@ The same hint on the local 7B model got exactly one game as far as the grate. Se
 
 It never did. Across the ten local games, 367 of 779 turns were the model writing about what it would do without calling a single tool. I gave it advice. It agreed with the advice.
 
-![Sentry Conversation view: take rod, then the agent reads the note and calls send_command XYZZY, then says it ended up inside the building](shots/g-xyzzy-conversation.png)
+![Sentry Conversation view: take rod, then the agent reads the note and calls send_command XYZZY, then says it ended up inside the building](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/g-xyzzy-conversation.png)
 
-![The XYZZY tool span's attributes: grue.command XYZZY, grue.location Inside Building, score_delta 0](shots/h-xyzzy-attributes.png)
+![The XYZZY tool span's attributes: grue.command XYZZY, grue.location Inside Building, score_delta 0](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/h-xyzzy-attributes.png)
 
 ### 6. one more fix, and the first points
 
@@ -256,7 +256,7 @@ Those are the only three spans in the whole experiment where `grue.score_delta` 
 
 The rejection rate fell too, from 13.5% to 1.6%. That's partly because directions are commands the parser always understands. Mostly it's because the agent stopped trying to `examine` its way out of things.
 
-![The scoring span: send_command down, grue.location In Hall of Mists, score_before 36, score_after 61, score_delta 25](shots/m-first-points.png)
+![The scoring span: send_command down, grue.location In Hall of Mists, score_before 36, score_after 61, score_delta 25](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/m-first-points.png)
 
 And then, because this is still a 72B model, seed 0 found a new way to waste time. Standing on the East Bank of the Fissure, it worked through the list like a checklist: `north`, `south`, `west`, `northeast`, `northwest`, `southeast`, `southwest`, `up`, `down`, `in`, `out`. Thirteen turns. `grue.untried_exits` goes 11, 10, 9 … 0, and apart from one step east and straight back, it never leaves the bank. I gave it a list of doors and it knocked on every one, including the ones that were plainly walls.
 
