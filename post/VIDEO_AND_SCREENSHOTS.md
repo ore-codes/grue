@@ -67,7 +67,7 @@ To re-record:
 - [x] Local hint results
 - [x] Screenshots a-m
 - [x] Demo video: https://youtu.be/vn7yTBXvt5Y (embedded in POST.md)
-- [ ] GitHub link (the repo needs publishing; the game file stays out of it)
+- [x] GitHub: https://github.com/ore-codes/grue (public; the game file and the video are left out)
 - [ ] Viewer link, if it's hosted somewhere
 - [ ] Anything personal: why you picked this game, what you thought when you saw the XYZZY trace or the first 25 points. The draft has no invented feelings or memories in it. If you want that colour, it has to come from you.
 

@@ -45,7 +45,7 @@ Two minutes, all of it live Sentry: the token ceiling, the crash, the 347-call b
 
 ## Code
 
-[github link]
+{% github ore-codes/grue %}
 
 - `agent.py`: the agent loop, the tools and every fix as a flag
 - `tracing.py`: the Sentry setup and the span helpers
