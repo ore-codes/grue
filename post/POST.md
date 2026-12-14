@@ -39,7 +39,7 @@ The answer turned out to be that neither of them could score at all. The traces 
 
 {% embed https://youtu.be/vn7yTBXvt5Y %}
 
-[link to the trace viewer, if hosted]
+GRUE also has its own trace viewer, a single HTML file with all 130 games in it: `viewer/index.html` in the repo.
 
 Two minutes, all of it live Sentry: the token ceiling, the crash, the 347-call burst, the XYZZY game and the span where the agent teleports itself back to the surface, then the turn where it finally walks down into the Hall of Mists for 25 points.
 
@@ -275,7 +275,27 @@ For 120 games points per dollar was zero for both models, and the comparison I s
 
 ## Traces and Screenshots
 
-[paste the screenshots from the list in VIDEO_AND_SCREENSHOTS.md here, each with one line saying what to look at]
+The screenshots above are the individual moments. These are the whole experiment, from Sentry's AI Agents pages, taken before the last ten games.
+
+![Agents overview: 8,355 agent runs, 14,442 tool calls, $4.48 estimated cost](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/i-agents-overview.png)
+
+**Agents overview.** Every turn of every game is an agent run. Sentry worked out the cost from the token counts; I didn't send it.
+
+![Model details: 19.98M tokens; qwen2.5:7b 5.9K requests at 6.63 s average; qwen-2.5-72b 2.4K requests at 11.83 s average and $4.48](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/j-models.png)
+
+**Models.** Both models side by side, plus the small 1.5B model the planner-parser version used to turn plans into commands (356 calls). The local model shows no cost, because there wasn't one.
+
+![Tool details: 14,486 tool calls; the tool errors are tools the model made up, such as examine stream, look around and search forest](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/k-tools.png)
+
+**Tools.** The "tool errors" here aren't crashes. They're tools that don't exist: the model called `examine stream` as if it were a function.
+
+![Average model-call time grouped by release, one release per version of the agent](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/l-releases.png)
+
+**Releases.** Each version of the agent is its own release (`grue@0.1.0+notes+loop+map…`), so one group-by compares all nine. Local and hosted calls are mixed in here, so read it as a rough guide.
+
+![Turn 62 of a local game: invoke_agent with a chat span under it and no execute_tool span; 4K tokens in, 29 out](https://raw.githubusercontent.com/ore-codes/grue/main/post/shots/b-no-tools.png)
+
+**A turn with no tool call.** From turn 61 to 80 of the first local game, every turn looks like this: 4K tokens in, a few words out, nothing done.
 
 ## Bonus
 
