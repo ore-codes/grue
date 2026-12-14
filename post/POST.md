@@ -39,9 +39,9 @@ The answer turned out to be that neither of them could score at all. The traces 
 
 {% embed https://youtu.be/vn7yTBXvt5Y %}
 
-GRUE also has its own trace viewer, a single HTML file with all 130 games in it: `viewer/index.html` in the repo.
-
 Two minutes, all of it live Sentry: the token ceiling, the crash, the 347-call burst, the XYZZY game and the span where the agent teleports itself back to the surface, then the turn where it finally walks down into the Hall of Mists for 25 points.
+
+GRUE also has its own trace viewer, a single HTML file with all 130 games in it: `viewer/index.html` in the repo.
 
 ## Code
 
