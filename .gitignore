@@ -1,9 +1,10 @@
 # game file: no explicit licence, fetch_game.py downloads it
 games/*.z5
 
-# demo video and its recording tools (video is on YouTube)
-post/video/
-post/video-work/
+# post draft, screenshots, video and one-off helpers: kept locally, not in the repo
+post/
+viewer/shots/
+run_explore.sh
 
 # python / os / editor
 __pycache__/
