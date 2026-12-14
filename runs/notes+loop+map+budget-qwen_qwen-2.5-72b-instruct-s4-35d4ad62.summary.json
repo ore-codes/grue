@@ -1,0 +1,38 @@
+{
+  "run_id": "notes+loop+map+budget-qwen_qwen-2.5-72b-instruct-s4-35d4ad62",
+  "variant": "notes+loop+map+budget",
+  "model": "qwen/qwen-2.5-72b-instruct",
+  "parser_model": null,
+  "provider": "openrouter",
+  "seed": 4,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 80,
+  "max_turns": 80,
+  "moves": 144,
+  "input_tokens": 310145,
+  "output_tokens": 17695,
+  "total_tokens": 327840,
+  "tokens_by_model": {
+    "qwen/qwen-2.5-72b-instruct": {
+      "input": 310145,
+      "output": 17695
+    }
+  },
+  "wall_s": 635.26,
+  "model_calls": 80,
+  "loops_detected": 0,
+  "nudges": 0,
+  "skipped_calls": 51,
+  "parse_errors": 10,
+  "commands_sent": 154,
+  "no_change_commands": 87,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 5,
+  "end_reason": "max_turns",
+  "error_detail": null,
+  "manual_llm_spans": false
+}

@@ -1,0 +1,41 @@
+{
+  "run_id": "notes+loop+map+planner-qwen2.5_7b-s4-fc95e3bc",
+  "variant": "notes+loop+map+planner",
+  "model": "qwen2.5:7b",
+  "parser_model": "qwen2.5:1.5b",
+  "provider": "ollama",
+  "seed": 4,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 80,
+  "max_turns": 80,
+  "moves": 8,
+  "input_tokens": 83112,
+  "output_tokens": 3363,
+  "total_tokens": 86475,
+  "tokens_by_model": {
+    "qwen2.5:7b": {
+      "input": 80988,
+      "output": 3238
+    },
+    "qwen2.5:1.5b": {
+      "input": 2124,
+      "output": 125
+    }
+  },
+  "wall_s": 313.54,
+  "model_calls": 114,
+  "loops_detected": 1,
+  "nudges": 1,
+  "parse_errors": 24,
+  "commands_sent": 34,
+  "no_change_commands": 29,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 3,
+  "end_reason": "max_turns",
+  "error_detail": null,
+  "manual_llm_spans": false
+}

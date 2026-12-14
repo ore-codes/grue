@@ -1,0 +1,37 @@
+{
+  "run_id": "notes+loop+map-qwen_qwen-2.5-72b-instruct-s7-04c4d7c5",
+  "variant": "notes+loop+map",
+  "model": "qwen/qwen-2.5-72b-instruct",
+  "parser_model": null,
+  "provider": "openrouter",
+  "seed": 7,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 28,
+  "max_turns": 80,
+  "moves": 93,
+  "input_tokens": 159158,
+  "output_tokens": 30947,
+  "total_tokens": 190105,
+  "tokens_by_model": {
+    "qwen/qwen-2.5-72b-instruct": {
+      "input": 159158,
+      "output": 30947
+    }
+  },
+  "wall_s": 652.3,
+  "model_calls": 28,
+  "loops_detected": 0,
+  "nudges": 0,
+  "parse_errors": 17,
+  "commands_sent": 110,
+  "no_change_commands": 63,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 6,
+  "end_reason": "model_error: BadRequestError",
+  "error_detail": "Error code: 400 - Upstream error from DeepInfra: Requested input length 35484 exceeds maximum input length 32767",
+  "manual_llm_spans": false
+}

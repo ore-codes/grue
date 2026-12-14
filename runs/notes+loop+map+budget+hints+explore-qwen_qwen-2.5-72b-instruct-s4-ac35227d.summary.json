@@ -1,0 +1,38 @@
+{
+  "run_id": "notes+loop+map+budget+hints+explore-qwen_qwen-2.5-72b-instruct-s4-ac35227d",
+  "variant": "notes+loop+map+budget+hints+explore",
+  "model": "qwen/qwen-2.5-72b-instruct",
+  "parser_model": null,
+  "provider": "openrouter",
+  "seed": 4,
+  "start_score": 36,
+  "final_score": 61,
+  "points_gained": 25,
+  "max_score": 350,
+  "turns": 80,
+  "max_turns": 80,
+  "moves": 79,
+  "input_tokens": 277345,
+  "output_tokens": 13070,
+  "total_tokens": 290415,
+  "tokens_by_model": {
+    "qwen/qwen-2.5-72b-instruct": {
+      "input": 277345,
+      "output": 13070
+    }
+  },
+  "wall_s": 371.73,
+  "model_calls": 80,
+  "loops_detected": 0,
+  "nudges": 0,
+  "skipped_calls": 11,
+  "parse_errors": 3,
+  "commands_sent": 82,
+  "no_change_commands": 39,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 15,
+  "end_reason": "max_turns",
+  "error_detail": null,
+  "manual_llm_spans": false
+}

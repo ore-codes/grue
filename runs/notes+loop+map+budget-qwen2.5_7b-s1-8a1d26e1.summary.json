@@ -1,0 +1,38 @@
+{
+  "run_id": "notes+loop+map+budget-qwen2.5_7b-s1-8a1d26e1",
+  "variant": "notes+loop+map+budget",
+  "model": "qwen2.5:7b",
+  "parser_model": null,
+  "provider": "ollama",
+  "seed": 1,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 80,
+  "max_turns": 80,
+  "moves": 29,
+  "input_tokens": 79929,
+  "output_tokens": 3429,
+  "total_tokens": 83358,
+  "tokens_by_model": {
+    "qwen2.5:7b": {
+      "input": 79929,
+      "output": 3429
+    }
+  },
+  "wall_s": 481.35,
+  "model_calls": 80,
+  "loops_detected": 0,
+  "nudges": 0,
+  "skipped_calls": 0,
+  "parse_errors": 3,
+  "commands_sent": 32,
+  "no_change_commands": 20,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 4,
+  "end_reason": "max_turns",
+  "error_detail": null,
+  "manual_llm_spans": false
+}

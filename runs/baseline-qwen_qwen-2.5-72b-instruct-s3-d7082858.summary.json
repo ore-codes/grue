@@ -1,0 +1,36 @@
+{
+  "run_id": "baseline-qwen_qwen-2.5-72b-instruct-s3-d7082858",
+  "variant": "baseline",
+  "model": "qwen/qwen-2.5-72b-instruct",
+  "parser_model": null,
+  "provider": "openrouter",
+  "seed": 3,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 77,
+  "max_turns": 80,
+  "moves": 61,
+  "input_tokens": 991294,
+  "output_tokens": 24280,
+  "total_tokens": 1015574,
+  "tokens_by_model": {
+    "qwen/qwen-2.5-72b-instruct": {
+      "input": 991294,
+      "output": 24280
+    }
+  },
+  "wall_s": 743.94,
+  "model_calls": 77,
+  "loops_detected": 0,
+  "nudges": 0,
+  "parse_errors": 101,
+  "commands_sent": 168,
+  "no_change_commands": 129,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 5,
+  "end_reason": "model_error: BadRequestError",
+  "manual_llm_spans": false
+}

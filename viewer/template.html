@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRUE · trace detective</title>
+<link rel="icon" href="data:,">
+<style>
+/*__FONT__*/
+:root{
+  /* ground: cave dark, tinted toward moss, never pure black */
+  --bg:        oklch(0.155 0.012 170);
+  --bg-2:      oklch(0.182 0.013 170);
+  --bg-3:      oklch(0.218 0.015 170);
+  --bg-4:      oklch(0.262 0.017 170);
+  --line:      oklch(0.315 0.018 170);
+  --line-soft: oklch(0.245 0.014 170);
+  --text:      oklch(0.915 0.022 92);   /* bone */
+  --text-2:    oklch(0.755 0.020 140);
+  --text-3:    oklch(0.590 0.020 160);
+  --lamp:      oklch(0.835 0.145 78);   /* the one accent: lantern light */
+  --lamp-soft: oklch(0.835 0.145 78 / 0.14);
+  --lamp-glow: oklch(0.835 0.145 78 / 0.07);
+  --agent:     oklch(0.705 0.040 165);
+  --turn:      oklch(0.555 0.028 165);
+  --tool:      oklch(0.790 0.085 196);
+  --warn:      oklch(0.775 0.135 58);
+  --err:       oklch(0.680 0.185 31);
+  --err-soft:  oklch(0.680 0.185 31 / 0.16);
+  --ghost:     oklch(0.900 0.030 92);
+  --focus:     oklch(0.835 0.145 78);
+
+  --mono: 'GRUE Mono', 'Cascadia Mono', 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io:  cubic-bezier(0.76, 0, 0.24, 1);
+  --t-micro: 160ms;
+  --t-ui:    320ms;
+  --t-reveal: 560ms;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{font-size:clamp(12px, 0.79vw, 18px);background:var(--bg);color:var(--text);
+  font-family:var(--mono);font-variation-settings:"wght" 380;font-weight:380;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto 1fr;
+  -webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit}
+button{touch-action:manipulation}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+
+/* ───────── header ───────── */
+.top{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:2.2rem;
+  padding:0.9rem 1.6rem;border-bottom:1px solid var(--line-soft);background:var(--bg)}
+.brand{display:flex;align-items:baseline;gap:0.9rem;white-space:nowrap}
+.brand b{font-weight:640;font-variation-settings:"wght" 640;font-size:1.55rem;letter-spacing:0.18em;color:var(--lamp)}
+.brand span{font-size:0.86rem;color:var(--text-3);letter-spacing:0.14em;text-transform:uppercase}
+.tabs{display:flex;gap:0.25rem;padding:0.2rem;border:1px solid var(--line-soft);border-radius:0.5rem}
+.tabs button{background:none;border:0;padding:0.42rem 0.95rem;border-radius:0.34rem;cursor:pointer;
+  color:var(--text-3);font-size:0.92rem;letter-spacing:0.06em;transition:color var(--t-micro) var(--ease-out),background-color var(--t-micro) var(--ease-out)}
+.tabs button[aria-selected="true"]{background:var(--bg-3);color:var(--text)}
+.presets{display:flex;gap:0.5rem;justify-content:flex-end;flex-wrap:wrap}
+.preset{display:flex;align-items:center;gap:0.55rem;background:none;border:1px solid var(--line);
+  border-radius:0.4rem;padding:0.38rem 0.75rem 0.38rem 0.4rem;cursor:pointer;font-size:0.9rem;color:var(--text-2);
+  transition:border-color var(--t-micro) var(--ease-out),color var(--t-micro) var(--ease-out),background-color var(--t-micro) var(--ease-out)}
+.preset kbd{display:inline-grid;place-items:center;min-width:1.45rem;height:1.45rem;border-radius:0.25rem;
+  background:var(--bg-3);color:var(--text-2);font:inherit;font-size:0.8rem;font-variation-settings:"wght" 600}
+.preset[aria-pressed="true"]{border-color:var(--lamp);color:var(--text);background:var(--lamp-glow)}
+.preset[aria-pressed="true"] kbd{background:var(--lamp);color:var(--bg)}
+@media (hover:hover) and (pointer:fine){
+  .preset:hover{border-color:var(--text-3);color:var(--text)}
+  .tabs button:hover{color:var(--text)}
+}
+.picker{position:relative}
+.picker select{appearance:none;background:var(--bg-2);border:1px solid var(--line);border-radius:0.4rem;
+  padding:0.45rem 2.2rem 0.45rem 0.8rem;font-size:0.9rem;max-width:30rem;cursor:pointer;color:var(--text)}
+.picker::after{content:"";position:absolute;right:0.85rem;top:50%;width:0.45rem;height:0.45rem;
+  border-right:1.5px solid var(--text-3);border-bottom:1.5px solid var(--text-3);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.picker select option,.picker select optgroup{background:var(--bg-2)}
+
+/* ───────── replay layout ───────── */
+.view{min-height:0}
+.replay{display:grid;grid-template-columns:minmax(0,41fr) minmax(0,59fr);
+  grid-template-rows:minmax(0,1fr) auto auto;min-height:0;height:100%}
+.pane{min-height:0;display:flex;flex-direction:column;border-bottom:1px solid var(--line-soft)}
+.pane + .pane{border-left:1px solid var(--line-soft)}
+.pane-head{display:flex;align-items:baseline;gap:1rem;padding:0.85rem 1.4rem 0.7rem;white-space:nowrap;overflow:hidden}
+.eyebrow{font-size:0.78rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--text-3)}
+.pane-head .where{color:var(--text-2);font-size:0.92rem;overflow:hidden;text-overflow:ellipsis}
+.pane-head .right{margin-left:auto;color:var(--text-3);font-size:0.88rem}
+
+/* transcript: a printout lit by a lantern */
+.tx{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0.4rem 1.4rem 40vh;scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 3.5rem);mask-image:linear-gradient(to bottom, transparent 0, #000 3.5rem)}
+.blk{position:relative;padding:0.55rem 0 0.8rem 1.1rem;opacity:0.42;transition:opacity var(--t-ui) var(--ease-out)}
+.blk.near{opacity:0.62}
+.blk.cur{opacity:1}
+.blk::before{content:"";position:absolute;left:0;top:0.6rem;bottom:0.7rem;width:2px;border-radius:2px;background:var(--line-soft);
+  transition:background-color var(--t-ui) var(--ease-out)}
+.blk.cur::before{background:var(--lamp);box-shadow:0 0 14px var(--lamp-soft)}
+.blk.enter{animation:blk-in var(--t-reveal) var(--ease-out) both}
+@keyframes blk-in{from{opacity:0;transform:translate3d(0,0.5rem,0)}}
+.th{display:flex;gap:0.8rem;align-items:baseline;font-size:0.8rem;color:var(--text-3);letter-spacing:0.04em;margin-bottom:0.35rem}
+.th .tn{color:var(--text-2);font-variation-settings:"wght" 560}
+.blk.cur .th .tn{color:var(--lamp)}
+.th .loc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th .meta{margin-left:auto;white-space:nowrap}
+.ln{display:grid;grid-template-columns:2.2ch minmax(0,1fr);font-size:1.02rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ln .g{color:var(--text-3)}
+.ln.cmd{color:var(--lamp);font-variation-settings:"wght" 520;margin-top:0.25rem}
+.ln.cmd .g{color:var(--lamp)}
+.ln.cmd .tag{color:var(--text-3);font-size:0.8rem;font-variation-settings:"wght" 380;margin-left:0.8ch}
+.ln.out{color:var(--text)}
+.ln.say{color:var(--text-2)}
+.ln.say .g{color:var(--agent)}
+.ln.rej .b{color:var(--warn)}
+.ln.err .b{color:var(--err)}
+.flag{display:inline-block;font-size:0.74rem;letter-spacing:0.08em;text-transform:uppercase;padding:0.05rem 0.45rem;border-radius:0.25rem;
+  margin-left:0.8ch;vertical-align:0.08em;white-space:nowrap;font-variation-settings:"wght" 520}
+.flag.warn{color:var(--warn);background:oklch(0.775 0.135 58 / 0.13)}
+.flag.err{color:var(--err);background:var(--err-soft)}
+.flag.dim{color:var(--text-3);background:var(--bg-3)}
+.flag.ghost{color:var(--ghost);border:1px dashed var(--ghost);background:none}
+.more{color:var(--text-3);font-size:0.86rem;padding-left:2.2ch;margin-top:0.2rem}
+mark.fake{background:oklch(0.900 0.030 92 / 0.07);color:var(--ghost);outline:1.5px dashed oklch(0.900 0.030 92 / 0.75);outline-offset:1px;border-radius:2px}
+mark.fake.matched{outline-color:var(--tool);color:var(--text-2)}
+.blk.cur mark.fake:not(.matched){animation:ghost-breath 2.4s var(--ease-io) 1 both}
+@keyframes ghost-breath{0%,100%{outline-color:oklch(0.900 0.030 92 / 0.75)}45%{outline-color:var(--err)}}
+.errline{border:1px solid var(--err);background:var(--err-soft);border-radius:0.35rem;padding:0.6rem 0.8rem;margin-top:0.3rem;font-size:0.98rem;line-height:1.5}
+.errline b{color:var(--err);font-variation-settings:"wght" 600}
+.errline .src{display:block;color:var(--text-3);font-size:0.8rem;margin-top:0.35rem}
+
+/* trace waterfall */
+.trace{position:relative}
+.wf{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:0 1.4rem 0.6rem}
+.axis,.row{display:grid;grid-template-columns:28rem minmax(0,1fr);align-items:center}
+.axis{position:sticky;top:0;z-index:2;background:var(--bg);height:2rem;font-size:0.76rem;color:var(--text-3);border-bottom:1px solid var(--line-soft)}
+.axis .ticks,.row .lane{position:relative;height:100%}
+.axis .tick{position:absolute;top:0.55rem;transform:translateX(-50%);white-space:nowrap}
+.axis .tick:first-child{transform:none}
+.axis .tick:last-child{transform:translateX(-100%)}
+.row{height:2.25rem;cursor:pointer;border-radius:0.3rem;position:relative}
+.row .nm{display:flex;align-items:center;gap:0.55rem;min-width:0;height:100%;font-size:0.92rem;white-space:nowrap;padding-right:0.8rem}
+.row .nm .op{flex:none;width:0.62rem;height:0.62rem;border-radius:2px}
+.row .nm .t{overflow:hidden;text-overflow:ellipsis}
+.row .nm .t i{font-style:normal;color:var(--text-3)}
+.row .lane{border-left:1px solid var(--line-soft)}
+.row .grid{position:absolute;inset:0;background-image:linear-gradient(to right, var(--line-soft) 1px, transparent 1px);background-size:25% 100%;opacity:0.55;pointer-events:none}
+.row .bar{position:absolute;top:0.55rem;height:1.15rem;border-radius:2px;transform-origin:left center;min-width:3px}
+.row .bl{position:absolute;top:0.5rem;font-size:0.8rem;color:var(--text-2);white-space:nowrap;padding-left:0.55rem}
+.row .bl.in{padding-left:0;padding-right:0.55rem;transform:translateX(-100%)}
+.row.chat .bl.in,.row.tool .bl.in{color:var(--bg);font-variation-settings:"wght" 560}
+.row .bl.before{padding-left:0;padding-right:0.55rem;transform:translateX(-100%)}
+.row .bl.gin{padding-left:0.7rem}
+.row.sel{background:var(--bg-3)}
+.row.sel::before{content:"";position:absolute;left:-0.7rem;top:0.35rem;bottom:0.35rem;width:2px;background:var(--lamp);border-radius:2px}
+@media (hover:hover) and (pointer:fine){ .row:not(.sel):hover{background:var(--bg-2)} }
+.wf.anim .bar{animation:bar-in var(--t-reveal) var(--ease-out) both;animation-delay:calc(var(--i) * 45ms)}
+@keyframes bar-in{from{transform:scaleX(0)}}
+.wf.anim .row{animation:row-in var(--t-ui) var(--ease-out) both;animation-delay:calc(var(--i) * 45ms)}
+@keyframes row-in{from{opacity:0}}
+.depth{display:inline-block;flex:none;height:100%;position:relative}
+.depth::after{content:"";position:absolute;right:0.15rem;top:0;bottom:50%;width:0.55rem;border-left:1px solid var(--line);border-bottom:1px solid var(--line);border-bottom-left-radius:4px}
+.op.turn{background:var(--turn)} .bar.turn{background:oklch(0.555 0.028 165 / 0.55)}
+.op.agent{background:var(--agent)} .bar.agent{background:oklch(0.705 0.040 165 / 0.62)}
+.op.chat{background:var(--lamp)} .bar.chat{background:var(--lamp)}
+.op.tool{background:var(--tool)} .bar.tool{background:var(--tool)}
+.bar.tool.rej{background:var(--warn)}
+.bar.err,.bar.tool.err{background:repeating-linear-gradient(-45deg, var(--err) 0 6px, oklch(0.55 0.16 31) 6px 12px)}
+.op.err{background:var(--err)}
+.op.ghost{background:none;outline:1.5px dashed var(--ghost);outline-offset:-1px}
+.bar.ghost{background:oklch(0.900 0.030 92 / 0.05);border:1.5px dashed oklch(0.900 0.030 92 / 0.8);border-radius:3px}
+.row.ghost .nm .t{color:var(--ghost)}
+.row.ghost .bl{color:var(--ghost)}
+.row.void{cursor:default}
+.row.void .nm .t{color:var(--text-3)}
+.row.void .bar{background:none;border-top:1.5px dotted var(--text-3);height:0;top:1.75rem}
+.row.void .bl{color:var(--text-3)}
+.row.morerow{cursor:default}
+.row.morerow .nm .t{color:var(--text-3)}
+.wfnote{font-size:0.78rem;color:var(--text-3);padding:0.5rem 0 0 0;line-height:1.5}
+
+/* span detail */
+.detail{flex:1 1 15rem;min-height:12rem;border-top:1px solid var(--line-soft);padding:0.85rem 1.4rem 0.9rem;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--bg)}
+.dh{display:flex;align-items:center;gap:0.7rem;margin-bottom:0.55rem;font-size:0.98rem}
+.dh .st{margin-left:auto}
+.kv{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:0.22rem 1.2rem;font-size:0.88rem;line-height:1.45}
+.kv dt{color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv dd{margin:0;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.kv dd.long{max-height:6.2rem;overflow-y:auto;color:var(--text-2);scrollbar-width:thin}
+.kv dd .hl-err{color:var(--err)} .kv dd .hl-warn{color:var(--warn)} .kv dd .hl-lamp{color:var(--lamp)}
+
+/* case caption + timeline strip */
+.strip{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--line-soft)}
+.case{display:flex;align-items:center;gap:1.1rem;padding:0.75rem 1.6rem 0.2rem;min-height:3.4rem}
+.case .chip{flex:none;font-size:0.78rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--bg);background:var(--lamp);
+  padding:0.22rem 0.55rem;border-radius:0.25rem;font-variation-settings:"wght" 620}
+.case .chip.off{background:var(--bg-3);color:var(--text-3)}
+.case .title{font-size:1.28rem;font-variation-settings:"wght" 560;color:var(--text);white-space:nowrap;letter-spacing:-0.01em}
+.case .fact{font-size:1.06rem;color:var(--text-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case .fact b{color:var(--lamp);font-weight:inherit;font-variation-settings:"wght" 560}
+.case .fact b.e{color:var(--err)}
+.case .fact b.w{color:var(--warn)}
+#chart{display:block;width:100%;height:16rem;cursor:crosshair;touch-action:none}
+#chart text{font-family:var(--mono);fill:var(--text-3)}
+
+/* transport */
+.transport{grid-column:1 / -1;display:flex;align-items:center;gap:1.4rem;padding:0.55rem 1.6rem 0.7rem;font-size:0.9rem}
+.tbtn{display:inline-grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:0.45rem;border:1px solid var(--line);background:var(--bg-2);cursor:pointer;
+  transition:border-color var(--t-micro) var(--ease-out),background-color var(--t-micro) var(--ease-out),transform var(--t-micro) var(--ease-out)}
+.tbtn:active{transform:scale(0.94)}
+.tbtn.play{width:3rem;background:var(--lamp);border-color:var(--lamp);color:var(--bg)}
+.tbtn svg{width:1rem;height:1rem;fill:currentColor}
+@media (hover:hover) and (pointer:fine){ .tbtn:not(.play):hover{border-color:var(--text-3)} }
+.group{display:flex;align-items:center;gap:0.45rem}
+.speed{display:flex;border:1px solid var(--line);border-radius:0.45rem;overflow:hidden}
+.speed button{background:none;border:0;padding:0.5rem 0.7rem;cursor:pointer;color:var(--text-3);font-size:0.86rem;transition:color var(--t-micro) var(--ease-out),background-color var(--t-micro) var(--ease-out)}
+.speed button[aria-pressed="true"]{background:var(--bg-3);color:var(--text)}
+.counter{color:var(--text-2);white-space:nowrap}
+.counter b{color:var(--text);font-variation-settings:"wght" 600;font-weight:inherit}
+.keys{margin-left:auto;color:var(--text-3);font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.keys kbd{font:inherit;color:var(--text-2);border:1px solid var(--line);border-radius:0.22rem;padding:0 0.3rem;margin:0 0.15rem}
+
+/* ───────── compare ───────── */
+.compare{height:100%;overflow-y:auto;padding:1.4rem 1.8rem 2rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.cmp-head{display:flex;align-items:flex-end;gap:2rem;margin-bottom:1.1rem}
+.cmp-head h1{margin:0;font-size:1.7rem;font-weight:inherit;font-variation-settings:"wght" 560;letter-spacing:-0.01em;line-height:1.15;text-wrap:balance}
+.cmp-head p{margin:0.4rem 0 0;color:var(--text-2);font-size:0.98rem;max-width:80ch;line-height:1.5}
+.cmp-head .picker{margin-left:auto}
+.cmp-grid{display:grid;gap:0;align-items:stretch}
+.cmp-grid .rowh{padding:0.6rem 1rem 0.6rem 0;border-top:1px solid var(--line-soft)}
+.cmp-grid .rowh .v{font-size:1.15rem;color:var(--lamp);font-variation-settings:"wght" 560}
+.cmp-grid .rowh .s{font-size:0.84rem;color:var(--text-2);line-height:1.55;margin-top:0.3rem}
+.cmp-grid .rowh .s b{color:var(--text);font-weight:inherit}
+.cell{border-top:1px solid var(--line-soft);padding:0.5rem 0.35rem 0.4rem;cursor:pointer;border-radius:0.25rem;min-width:0}
+@media (hover:hover) and (pointer:fine){ .cell:hover{background:var(--bg-2)} }
+.cell .cl{font-size:0.74rem;color:var(--text-3);display:flex;gap:0.5rem;white-space:nowrap;overflow:hidden}
+.cell .cl b{color:var(--text-2);font-weight:inherit}
+.cell .cl .e{color:var(--err)}
+.cell svg{display:block;width:100%;height:auto;margin-top:0.25rem}
+.cell svg text{font-family:var(--mono);fill:var(--text-3)}
+.cell.empty{cursor:default;color:var(--text-3);font-size:0.8rem}
+.colh{font-size:0.78rem;color:var(--text-3);letter-spacing:0.12em;text-transform:uppercase;padding:0 0.35rem 0.4rem}
+.overview{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:2rem;margin:0.4rem 0 1.6rem}
+.overview svg{width:100%;height:auto;display:block}
+.overview svg text{font-family:var(--mono);fill:var(--text-3)}
+.legend{font-size:0.88rem;line-height:1.7;color:var(--text-2);align-self:center}
+.legend .sw{display:inline-block;width:1.4rem;height:0;border-top:2px solid;vertical-align:0.3em;margin-right:0.6rem}
+.legend .sw.d{border-top-style:dashed}
+.legend p{margin:0.8rem 0 0;color:var(--text-3);font-size:0.8rem;line-height:1.5}
+
+/* keys overlay */
+.help{position:fixed;inset:0;background:oklch(0.12 0.01 170 / 0.8);display:grid;place-items:center;z-index:10;
+  opacity:0;pointer-events:none;transition:opacity var(--t-ui) var(--ease-out)}
+.help.on{opacity:1;pointer-events:auto}
+.help .card{background:var(--bg-2);border:1px solid var(--line);border-radius:0.6rem;padding:1.6rem 2rem;font-size:1rem;line-height:2;min-width:30rem}
+.help .card div{display:flex;justify-content:space-between;gap:3rem}
+.help kbd{font:inherit;color:var(--lamp)}
+
+@media (max-width: 900px){
+  body{overflow:auto;height:auto}
+  .top{grid-template-columns:1fr;gap:0.8rem}
+  .presets{justify-content:flex-start}
+  .replay{grid-template-columns:1fr;height:auto}
+  .pane{height:70svh}
+  .axis,.row{grid-template-columns:13rem minmax(0,1fr)}
+  .kv{grid-template-columns:1fr}
+  .keys{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition-duration:1ms !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>GRUE</b><span>trace detective</span></div>
+  <div class="tabs" role="tablist" aria-label="View">
+    <button role="tab" id="tab-replay" aria-selected="true" aria-controls="replay">Replay</button>
+    <button role="tab" id="tab-compare" aria-selected="false" aria-controls="compare">Compare</button>
+  </div>
+  <nav class="presets" id="presets" aria-label="Story presets"></nav>
+  <label class="picker"><span class="sr">Run</span><select id="run"></select></label>
+</header>
+
+<main id="replay" class="view replay" role="tabpanel" aria-labelledby="tab-replay">
+  <section class="pane" aria-label="Game transcript">
+    <div class="pane-head"><span class="eyebrow">Transcript</span><span class="where" id="where"></span><span class="right num" id="score"></span></div>
+    <div class="tx" id="tx" aria-live="polite"></div>
+  </section>
+  <section class="pane trace" aria-label="Trace for this turn">
+    <div class="pane-head"><span class="eyebrow">Trace</span><span class="where" id="traceid"></span><span class="right num" id="tracesum"></span></div>
+    <div class="wf" id="wf"></div>
+    <div class="detail" id="detail"></div>
+  </section>
+  <section class="strip" aria-label="Run timeline">
+    <div class="case" id="case"></div>
+    <svg id="chart" role="img" aria-label="Input tokens per turn"></svg>
+  </section>
+  <footer class="transport">
+    <div class="group">
+      <button class="tbtn" id="b-first" aria-label="First turn"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+      <button class="tbtn" id="b-prev" aria-label="Previous turn"><svg viewBox="0 0 16 16"><path d="M12 2v12L4 8z"/></svg></button>
+      <button class="tbtn play" id="b-play" aria-label="Play"><svg viewBox="0 0 16 16" id="i-play"><path d="M4 2l10 6-10 6z"/></svg></button>
+      <button class="tbtn" id="b-next" aria-label="Next turn"><svg viewBox="0 0 16 16"><path d="M4 2v12l8-6z"/></svg></button>
+      <button class="tbtn" id="b-last" aria-label="Last turn"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+    </div>
+    <div class="speed" id="speed" role="group" aria-label="Speed"></div>
+    <div class="counter num" id="counter"></div>
+    <div class="keys"><kbd>space</kbd> play <kbd>←</kbd><kbd>→</kbd> step <kbd>⇧</kbd>×10 <kbd>[</kbd><kbd>]</kbd> speed <kbd>1</kbd>–<kbd>6</kbd> cases <kbd>c</kbd> compare <kbd>?</kbd> keys</div>
+  </footer>
+</main>
+
+<main id="compare" class="view compare" role="tabpanel" aria-labelledby="tab-compare" hidden></main>
+
+<div class="help" id="help" role="dialog" aria-label="Keyboard shortcuts"><div class="card">
+  <div><span>Play / pause</span><kbd>space</kbd></div>
+  <div><span>Step one turn</span><kbd>← →</kbd></div>
+  <div><span>Step ten turns</span><kbd>shift + ← →</kbd></div>
+  <div><span>First / last turn</span><kbd>home end</kbd></div>
+  <div><span>Slower / faster</span><kbd>[ ]</kbd></div>
+  <div><span>Story cases A–D</span><kbd>1 2 3 4</kbd></div>
+  <div><span>Next / previous span</span><kbd>↓ ↑</kbd></div>
+  <div><span>Replay / compare</span><kbd>r c</kbd></div>
+  <div><span>Close</span><kbd>esc</kbd></div>
+</div></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const RUNS = DATA.runs, BY_ID = Object.fromEntries(RUNS.map(r => [r.id, r]));
+const $ = s => document.querySelector(s);
+const NF = new Intl.NumberFormat('en-US');
+const n = v => v == null ? '–' : NF.format(v);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kfmt = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(/\.0$/,'') + 'M' : v >= 1000 ? (v/1000).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/,'') + 'k' : String(v);
+function dur(ms){
+  if (ms == null) return '–';
+  if (ms < 1000) return Math.round(ms) + ' ms';
+  if (ms < 60000) return (ms/1000).toFixed(ms < 10000 ? 2 : 1) + ' s';
+  const m = Math.floor(ms/60000), s = Math.round((ms % 60000)/1000);
+  return m + 'm ' + String(s).padStart(2,'0') + 's';
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const shortModel = m => m.replace(/^qwen\//,'');
+const plural = (k, one, many) => k + ' ' + (k === 1 ? one : (many || one + 's'));
+
+/* ───────── frames: logged turns + the request that never came back ───────── */
+function framesOf(run){
+  const f = run.turns.map(t => ({...t, kind:'turn'}));
+  if (run.error) f.push({kind:'error', n: run.error.turn, calls:[], fake:[], text:'', error: run.error,
+                         prevIn: run.turns.at(-1).in, prevHist: run.turns.at(-1).hist});
+  return f;
+}
+const ghosts = t => (t.fake || []).filter(f => !f.matched);
+const textOnly = t => t.kind === 'turn' && t.calls.length === 0;
+const ceilingOf = run => DATA.ceilings[run.provider] || null;
+
+/* ───────── story presets (FINDINGS.md) ───────── */
+function hostedCrashRun(){
+  const pref = BY_ID['baseline-qwen_qwen-2.5-72b-instruct-s0-0a857143'];
+  if (pref && pref.error) return pref;
+  return RUNS.filter(r => r.variant === 'baseline' && r.provider !== 'ollama' && r.error)
+             .sort((a,b) => b.turns.at(-1).in - a.turns.at(-1).in)[0];
+}
+const PRESETS = [
+  {key:'a', short:'4,096 ceiling', run:'baseline-qwen2.5_7b-s0-b068bcc4', from:55, to:66,
+   title:'Silent truncation at 4,096 tokens'},
+  {key:'b', short:'use lamp ×3', run:'baseline-qwen2.5_7b-s2-f3d4cce1', from:24, to:26,
+   title:'A verb the game does not know'},
+  {key:'c', short:'missing span', run:'baseline-qwen_qwen-2.5-72b-instruct-s2-954a7b62', from:12, to:12,
+   title:'A tool call written as text'},
+  {key:'d', short:'rejected at 32k', run:null, from:null, to:null,
+   title:'The same bug, failing loudly'},
+  {key:'e', short:'350 calls', run:'notes+loop+map-qwen_qwen-2.5-72b-instruct-s9-ee204c2c', from:18, to:20,
+   title:'350 tool calls in one model response'},
+  {key:'f', short:'XYZZY', run:'notes+loop+map+budget+hints-qwen_qwen-2.5-72b-instruct-s9-2463eda3', from:36, to:68,
+   title:'Into the cave, and out again by magic'},
+];
+(() => { const r = hostedCrashRun(), d = PRESETS[3];
+  if (r){ d.run = r.id; d.to = r.error.turn; d.from = Math.max(1, r.error.turn - 3); } })();
+
+/* ───────── state ───────── */
+const S = { run:null, frames:[], i:0, sel:null, playing:false, speed:1, preset:null, view:'replay', timer:null, lastRendered:-1 };
+const SPEEDS = [0.5, 1, 2, 4];
+const BASE_MS = 1300;
+
+/* ───────── header controls ───────── */
+function buildPicker(sel, filter, current){
+  sel.innerHTML = '';
+  const groups = new Map();
+  for (const r of RUNS.filter(filter)){
+    const g = r.variant + ' · ' + shortModel(r.model);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(r);
+  }
+  for (const [g, rs] of groups){
+    const og = document.createElement('optgroup'); og.label = g;
+    for (const r of rs){
+      const o = document.createElement('option'); o.value = r.id;
+      const end = r.in_progress ? 'in progress' : (r.end_reason || '').replace('model_error: ','');
+      o.textContent = `seed ${r.seed} · ${r.turns.length} turns · ${end}`;
+      og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+  if (current) sel.value = current;
+}
+const runSel = $('#run');
+buildPicker(runSel, () => true);
+runSel.addEventListener('change', () => { stop(); S.preset = null; loadRun(runSel.value, 1); });
+
+const presetNav = $('#presets');
+PRESETS.forEach((p, k) => {
+  if (!p.run || !BY_ID[p.run]) return;
+  const b = document.createElement('button');
+  b.className = 'preset'; b.dataset.key = p.key; b.setAttribute('aria-pressed','false');
+  b.innerHTML = `<kbd>${k+1}</kbd>${esc(p.short)}`;
+  b.title = p.title;
+  b.addEventListener('click', () => applyPreset(p.key));
+  presetNav.appendChild(b);
+});
+
+const speedEl = $('#speed');
+SPEEDS.forEach(v => {
+  const b = document.createElement('button'); b.textContent = v + '×'; b.dataset.v = v;
+  b.addEventListener('click', () => setSpeed(v)); speedEl.appendChild(b);
+});
+function setSpeed(v){ S.speed = v; speedEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
+  if (S.playing){ clearTimeout(S.timer); schedule(); } }
+setSpeed(1);
+
+/* ───────── loading + navigation ───────── */
+function loadRun(id, turn){
+  const run = BY_ID[id]; if (!run) return;
+  S.run = run; S.frames = framesOf(run); S.lastRendered = -1;
+  runSel.value = id;
+  $('#tx').innerHTML = '';
+  go(indexOfTurn(turn ?? 1), {jump:true});
+  drawChart();
+}
+const indexOfTurn = t => { const k = S.frames.findIndex(f => f.n >= t); return k < 0 ? S.frames.length - 1 : k; };
+
+function go(i, opt = {}){
+  i = Math.max(0, Math.min(S.frames.length - 1, i));
+  const changed = i !== S.i || opt.jump;
+  S.i = i; S.sel = defaultSel(S.frames[i]);
+  renderTranscript(opt.jump);
+  renderTrace(changed);
+  renderCase();
+  updateChart();
+  $('#counter').innerHTML = `turn <b>${S.frames[i].n}</b> / ${S.frames.at(-1).n}` + (S.run.in_progress ? ' · run in progress' : '');
+  writeHash();
+}
+
+function applyPreset(key, turnOverride){
+  const p = PRESETS.find(x => x.key === key); if (!p || !BY_ID[p.run]) return;
+  stop(); showView('replay');
+  S.preset = p;
+  presetNav.querySelectorAll('.preset').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+  loadRun(p.run, turnOverride ?? p.from);
+  if (turnOverride == null && p.to > p.from) setTimeout(() => play(), reduced ? 0 : 700);
+}
+function clearPreset(){ S.preset = null; presetNav.querySelectorAll('.preset').forEach(b => b.setAttribute('aria-pressed','false')); }
+
+function play(){
+  if (S.playing) return;
+  if (atStop()) {
+    if (S.preset && S.frames[S.i].n >= S.preset.to) go(indexOfTurn(S.preset.from), {jump:true});
+    else if (S.i >= S.frames.length - 1) go(0, {jump:true});
+  }
+  S.playing = true; setPlayIcon(); schedule();
+}
+function stop(){ S.playing = false; clearTimeout(S.timer); setPlayIcon(); }
+function atStop(){ const f = S.frames[S.i]; return S.i >= S.frames.length - 1 || (S.preset && f.n >= S.preset.to); }
+function schedule(){
+  S.timer = setTimeout(() => {
+    if (!S.playing) return;
+    go(S.i + 1);
+    if (atStop()) stop(); else schedule();
+  }, BASE_MS / S.speed);
+}
+function setPlayIcon(){
+  const b = $('#b-play');
+  b.setAttribute('aria-label', S.playing ? 'Pause' : 'Play');
+  b.querySelector('svg').innerHTML = S.playing ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>';
+}
+$('#b-play').onclick = () => S.playing ? stop() : play();
+$('#b-prev').onclick = () => { stop(); go(S.i - 1); };
+$('#b-next').onclick = () => { stop(); go(S.i + 1); };
+$('#b-first').onclick = () => { stop(); go(0, {jump:true}); };
+$('#b-last').onclick = () => { stop(); go(S.frames.length - 1, {jump:true}); };
+
+/* ───────── transcript ───────── */
+function highlightFakes(text, fakes){
+  let html = esc(text);
+  for (const f of fakes){
+    const raw = esc(f.raw);
+    html = html.replace(raw, `<mark class="fake${f.matched ? ' matched' : ''}">${raw}</mark>`);
+  }
+  return html;
+}
+function lines(text, cls, gutter){
+  return text.split('\n').map((l, k) => `<div class="ln ${cls}"><span class="g">${k === 0 ? gutter : ''}</span><span class="b">${l || ' '}</span></div>`).join('');
+}
+function blockHTML(f){
+  if (f.kind === 'error'){
+    const e = f.error;
+    const detail = e.detail ? esc(e.detail) : (e.related ? esc(e.related) : 'no error detail recorded');
+    const src = e.detail ? 'summary.json → error_detail' : (e.related ? esc(e.related_source) : '');
+    return `<div class="th"><span class="tn">turn ${f.n}</span><span class="loc">request sent · no response</span></div>
+      <div class="errline"><b>${esc(e.type)}</b> · the model call failed and the run ended.<br>${detail}${src ? `<span class="src">${src}</span>` : ''}</div>`;
+  }
+  let h = `<div class="th"><span class="tn">turn ${f.n}</span><span class="loc">${esc(f.loc || '')}</span><span class="meta num">score ${f.score} · ${f.moves} moves</span></div>`;
+  if (f.text.trim()) h += lines(highlightFakes(f.text.replace(/\n{3,}/g, '\n\n').trim(), f.fake), 'say', '»');
+  const MAX = 24;
+  f.calls.slice(0, MAX).forEach(c => {
+    let cmd, tag = '';
+    if (c.name === 'send_command' || c.name === 'act') cmd = c.command ?? safeArg(c.args, 'command') ?? safeArg(c.args, 'intent') ?? c.args;
+    else { cmd = c.name.replace(/_/g,' '); tag = `<span class="tag">tool: ${esc(c.name)}</span>`; }
+    const flags = (c.rejected ? '<span class="flag warn">parser rejected</span>' : '') +
+                  (c.repeat >= 2 && c.changed === false ? `<span class="flag dim">×${c.repeat}</span>` : '') +
+                  (c.error ? '<span class="flag err">tool error</span>' : '');
+    h += `<div class="ln cmd"><span class="g">&gt;</span><span class="b">${esc(cmd)}${tag}${flags}</span></div>`;
+    const res = (c.result || '').trim();
+    if (res) h += lines(esc(res), 'out' + (c.rejected ? ' rej' : '') + (c.error ? ' err' : ''), '');
+  });
+  if (f.calls.length > MAX) h += `<div class="more">+ ${n(f.calls.length - MAX)} more tool calls in this turn</div>`;
+  const g = ghosts(f);
+  if (!f.calls.length) h += `<div class="more"><span class="flag dim">no tool call</span> the model answered in prose; nothing reached the game</div>`;
+  if (g.length) h += `<div class="more"><span class="flag ghost">${plural(g.length,'fake call')}</span> written as text, never executed</div>`;
+  if (f.nudge) h += `<div class="more"><span class="flag warn">nudge</span> ${esc(f.nudge)}</div>`;
+  return h;
+}
+function safeArg(a, k){ try { return JSON.parse(a)[k]; } catch { return null; } }
+
+function renderTranscript(jump){
+  const tx = $('#tx');
+  const upto = S.i;
+  // Append blocks we have not rendered yet; rebuild on a jump or a step back.
+  if (jump || upto < S.lastRendered){
+    tx.innerHTML = S.frames.slice(0, upto + 1).map((f, k) => `<div class="blk" data-k="${k}">${blockHTML(f)}</div>`).join('');
+  } else if (upto > S.lastRendered){
+    for (let k = S.lastRendered + 1; k <= upto; k++){
+      const d = document.createElement('div'); d.className = 'blk enter'; d.dataset.k = k;
+      d.innerHTML = blockHTML(S.frames[k]); tx.appendChild(d);
+    }
+  }
+  S.lastRendered = upto;
+  const blks = tx.children;
+  for (const b of blks){ const k = +b.dataset.k; b.classList.toggle('cur', k === upto); b.classList.toggle('near', k === upto - 1); }
+  const cur = blks[blks.length - 1];
+  if (cur){
+    const top = cur.offsetTop - Math.max(tx.clientHeight * 0.18, tx.clientHeight - cur.offsetHeight - tx.clientHeight * 0.42);
+    tx.scrollTo({top: Math.max(0, top), behavior: (jump || reduced) ? 'auto' : 'smooth'});
+  }
+  const f = S.frames[upto];
+  $('#where').textContent = f.kind === 'error' ? 'request failed' : (f.loc || '');
+  $('#score').textContent = f.kind === 'error' ? '' : `${f.score} / 350`;
+}
+
+/* ───────── span tree for one turn ───────── */
+function spansOf(f){
+  const run = S.run, model = run.model;
+  const S_ = [];
+  if (f.kind === 'error'){
+    S_.push({id:'turn', kind:'turn', depth:0, name:`turn ${f.n}`, err:true, start:0, end:1, nodur:true});
+    S_.push({id:'agent', kind:'agent', depth:1, name:'invoke_agent GRUE', err:true, start:0, end:1, nodur:true});
+    S_.push({id:'chat', kind:'chat', depth:2, name:`chat ${model}`, err:true, start:0, end:1, nodur:true});
+    return S_;
+  }
+  const total = Math.max(f.ms || 0, f.lat || 0, 1), lat = f.lat || 0;
+  S_.push({id:'turn', kind:'turn', depth:0, name:`turn ${f.n}`, start:0, end:total});
+  S_.push({id:'agent', kind:'agent', depth:1, name:'invoke_agent GRUE', start:0, end:total});
+  S_.push({id:'chat', kind:'chat', depth:2, name:`chat ${model}`, start:0, end:lat});
+  const rest = Math.max(total - lat, 0), k = f.calls.length;
+  const slot = k ? rest / k : 0;
+  const MAX = 40;
+  f.calls.forEach((c, j) => {
+    if (j >= MAX) return;
+    S_.push({id:'tool'+j, kind:'tool', depth:2, name:`execute_tool ${c.name}`, call:c, start:lat + j*slot, end:lat + (j+1)*slot, est:true,
+             rej:!!c.rejected, err:!!c.error});
+  });
+  if (k > MAX){
+    const counts = {}; f.calls.slice(MAX).forEach(c => counts[c.name] = (counts[c.name]||0) + 1);
+    S_.push({id:'more', kind:'more', depth:2, name:`+ ${n(k - MAX)} more execute_tool spans`, sub:Object.entries(counts).map(([a,b]) => `${a} ×${b}`).join(', ')});
+  }
+  if (!k && !ghosts(f).length) S_.push({id:'void', kind:'void', depth:2, name:'no execute_tool span', start:0, end:total});
+  ghosts(f).forEach((g, j) => {
+    // A ghost sits where the span would have been: after the chat call.
+    // No span means no timing: draw it across the tool zone after the chat call, at least 42% wide.
+    const s = Math.min(lat, total * 0.58);
+    S_.push({id:'ghost'+j, kind:'ghost', depth:2, name:`execute_tool ${g.name || '(unparseable)'}`, ghost:g, start:s, end:total});
+  });
+  return S_;
+}
+function defaultSel(f){
+  if (!f) return 'chat';
+  if (f.kind === 'error') return 'chat';
+  const gs = ghosts(f);
+  if (gs.length){ const j = gs.findIndex(g => g.name === 'send_command'); return 'ghost' + Math.max(j, gs.findIndex(g => g.parsed), 0); }
+  const r = f.calls.findIndex(c => c.rejected || c.error);
+  if (r >= 0 && r < 40) return 'tool' + r;
+  if (!f.calls.length) return 'void';
+  return 'chat';
+}
+
+function axisTicks(total){
+  return [0, .25, .5, .75, 1].map(p => `<span class="tick num" style="left:${p*100}%">${dur(total*p)}</span>`).join('');
+}
+function renderTrace(animate){
+  const f = S.frames[S.i], spans = spansOf(f);
+  const total = f.kind === 'error' ? null : Math.max(f.ms || 0, f.lat || 0, 1);
+  $('#traceid').textContent = `${S.run.id}`;
+  $('#tracesum').innerHTML = f.kind === 'error' ? `<span style="color:var(--err)">error · no response</span>` :
+    `${dur(total)} · in ${n(f.in)} · out ${n(f.out)} tokens`;
+  let h = `<div class="axis"><span>span</span><div class="ticks">${total ? axisTicks(total) : '<span class="tick" style="left:0">duration not recorded</span>'}</div></div>`;
+  spans.forEach((s, i) => {
+    const cls = ['row', s.kind, s.id === S.sel ? 'sel' : '', s.kind === 'more' ? 'morerow' : ''].join(' ');
+    const indent = s.depth ? `<span class="depth" style="width:${s.depth*1.15}rem"></span>` : '';
+    const opc = s.kind === 'ghost' ? 'ghost' : (s.err ? 'err' : s.kind);
+    let label = esc(s.name), meta = '';
+    if (s.kind === 'tool'){
+      const c = s.call;
+      const arg = c.name === 'send_command' ? (c.command ?? safeArg(c.args,'command')) : (c.name === 'act' ? safeArg(c.args,'intent') : null);
+      if (arg != null) meta = ` <i>"${esc(arg)}"</i>`;
+    } else if (s.kind === 'ghost' && s.ghost.args){
+      const a = safeArg(s.ghost.args, 'command'); if (a) meta = ` <i>"${esc(a)}"</i>`;
+    } else if (s.kind === 'more') meta = ` <i>${esc(s.sub)}</i>`;
+    let lane = '<div class="grid"></div>';
+    if (s.kind !== 'more' && total != null){
+      const L = s.start/total*100, W = Math.max((s.end - s.start)/total*100, 0.25);
+      const bcls = ['bar', s.kind, s.rej ? 'rej' : '', s.err ? 'err' : ''].join(' ');
+      lane += `<div class="bar ${bcls}" style="left:${L}%;width:${W}%;--i:${i}"></div>`;
+      let bl = '';
+      if (s.kind === 'chat') bl = `${dur(s.end - s.start)} · in ${n(f.in)} / out ${n(f.out)}`;
+      else if (s.kind === 'tool') bl = (s.err ? 'error' : s.rej ? 'parser_rejected' : (s.call.changed === false ? 'no state change' : '')) ;
+      else if (s.kind === 'ghost') bl = 'missing span · text only';
+      else if (s.kind === 'void') bl = 'model replied with prose only';
+      else bl = dur(s.end - s.start);
+      let pos = '', at = L + W;
+      if (s.kind === 'void') at = L;
+      else if (s.kind === 'ghost'){ pos = 'gin'; at = L; }
+      else if (L + W > 72){ if (W >= 14) pos = 'in'; else { pos = 'before'; at = L; } }
+      if (bl) lane += `<span class="bl ${pos}" style="left:${at}%">${esc(bl)}</span>`;
+    } else if (s.nodur){
+      lane += `<div class="bar err" style="left:0;width:100%;--i:${i};opacity:${s.kind === 'chat' ? 1 : 0.5}"></div>`;
+      if (s.kind === 'chat') lane += `<span class="bl in" style="left:99%;color:var(--text)">${esc(f.error.type)}</span>`;
+    }
+    h += `<div class="${cls}" data-id="${s.id}" style="--i:${i}" ${s.kind === 'more' ? '' : 'tabindex="-1"'}><div class="nm">${indent}<span class="op ${opc}"></span><span class="t">${label}${meta}</span></div><div class="lane">${lane}</div></div>`;
+  });
+  const hasTools = spans.some(s => s.est);
+  if (hasTools) h += `<div class="wfnote">execute_tool timings are estimated: the run log has turn time and model latency, not per-tool times, so the remainder is split evenly.</div>`;
+  const wf = $('#wf');
+  wf.classList.remove('anim'); void wf.offsetWidth;
+  wf.innerHTML = h;
+  if (animate && !reduced) wf.classList.add('anim');
+  wf.querySelectorAll('.row[data-id]').forEach(r => r.addEventListener('click', () => { S.sel = r.dataset.id; markSel(); renderDetail(); }));
+  renderDetail();
+}
+function markSel(){ $('#wf').querySelectorAll('.row').forEach(r => r.classList.toggle('sel', r.dataset.id === S.sel)); }
+
+/* ───────── span detail ───────── */
+function kv(rows){
+  return '<dl class="kv">' + rows.filter(Boolean).map(([k, v, cls]) => `<dt title="${esc(k)}">${esc(k)}</dt><dd class="${cls||''}">${v}</dd>`).join('') + '</dl>';
+}
+const yes = v => v ? `<span class="hl-warn">true</span>` : 'false';
+function renderDetail(){
+  const f = S.frames[S.i], s = spansOf(f).find(x => x.id === S.sel) || spansOf(f)[0];
+  const run = S.run;
+  let head = '', body = '';
+  const status = st => `<span class="flag ${st === 'ok' ? 'dim' : st === 'missing' ? 'ghost' : 'err'} st">${st}</span>`;
+  if (f.kind === 'error'){
+    const e = f.error;
+    head = `<span class="op err" style="width:.7rem;height:.7rem;display:inline-block;border-radius:2px"></span>${esc(s.name)}${status('internal_error')}`;
+    body = kv([
+      ['error.type', `<span class="hl-err">${esc(e.type)}</span>`],
+      ['run.end_reason', esc(run.end_reason)],
+      e.detail ? ['error_detail', esc(e.detail)] : ['error_detail', '<span style="color:var(--text-3)">not recorded in this run’s summary</span>'],
+      e.related ? ['same error, debug rerun', `<span class="hl-err">${esc(e.related)}</span>`] : null,
+      ['previous turn input_tokens', `${n(f.prevIn)}` + (ceilingOf(run) ? ` <span style="color:var(--text-3)">· limit ${n(ceilingOf(run).tokens)}</span>` : '')],
+      ['previous turn history_chars', n(f.prevHist)],
+      ['gen_ai.request.model', esc(run.model)],
+    ]);
+  } else if (s.kind === 'chat'){
+    head = `<span class="op chat" style="width:.7rem;height:.7rem;display:inline-block;border-radius:2px"></span>${esc(s.name)}${status('ok')}`;
+    body = kv([
+      ['gen_ai.operation.name', 'chat'],
+      ['gen_ai.request.model', esc(run.model)],
+      ['gen_ai.usage.input_tokens', `<span class="hl-lamp">${n(f.in)}</span>` + (ceilingOf(run) ? ` <span style="color:var(--text-3)">· ${esc(ceilingOf(run).label)}</span>` : '')],
+      ['gen_ai.usage.output_tokens', n(f.out)],
+      ['duration', dur(f.lat)],
+      ['tool_calls in response', f.calls.length ? n(f.calls.length) : '<span class="hl-warn">0</span>'],
+      ['gen_ai.output.messages', f.text.trim() ? highlightFakes(f.text.trim(), f.fake) : '<span style="color:var(--text-3)">(no text)</span>', 'long'],
+    ]);
+  } else if (s.kind === 'agent' || s.kind === 'turn'){
+    head = `<span class="op ${s.kind}" style="width:.7rem;height:.7rem;display:inline-block;border-radius:2px"></span>${esc(s.name)}${status('ok')}`;
+    body = kv([
+      ['grue.turn', f.n], ['grue.variant', esc(run.variant)],
+      ['grue.history_chars', `<span class="hl-lamp">${n(f.hist)}</span>`],
+      ['gen_ai.usage.input_tokens', n(f.in)],
+      ['grue.location', esc(f.loc)], ['grue.score / moves', `${f.score} / ${f.moves}`],
+      ['grue.loop_detected', yes(f.loop)], ['duration', dur(f.ms)],
+    ]);
+  } else if (s.kind === 'tool'){
+    const c = s.call;
+    head = `<span class="op tool" style="width:.7rem;height:.7rem;display:inline-block;border-radius:2px"></span>${esc(s.name)}${status(c.error ? 'internal_error' : 'ok')}`;
+    body = kv([
+      ['gen_ai.tool.name', esc(c.name)],
+      ['gen_ai.tool.call.arguments', esc(c.args)],
+      c.command != null ? ['grue.command', `<span class="hl-lamp">${esc(c.command)}</span>`] : null,
+      c.rejected != null ? ['grue.parser_rejected', yes(c.rejected)] : null,
+      c.changed != null ? ['grue.state_changed', c.changed ? 'true' : '<span class="hl-warn">false</span>'] : null,
+      c.repeat != null ? ['grue.repeat_count', c.repeat >= 2 ? `<span class="hl-warn">${c.repeat}</span>` : c.repeat] : null,
+      c.dscore != null ? ['grue.score_delta', c.dscore] : null,
+      ['gen_ai.tool.call.result', c.error ? `<span class="hl-err">${esc(c.result)}</span>` : esc(c.result), 'long'],
+    ]);
+  } else if (s.kind === 'ghost'){
+    const g = s.ghost;
+    head = `<span class="op ghost" style="width:.7rem;height:.7rem;display:inline-block;border-radius:2px"></span>${esc(s.name)}${status('missing')}`;
+    body = kv([
+      ['span', '<span class="hl-err">none recorded</span>: the model wrote this call as text instead of making it'],
+      ['written in chat output', `<span style="color:var(--ghost)">${esc(g.raw)}</span>`, 'long'],
+      ['parsed call', g.parsed ? esc(g.name) : '<span class="hl-warn">unparseable JSON</span>'],
+      g.parsed ? ['parsed arguments', esc(g.args)] : null,
+      ['real execute_tool spans this turn', f.calls.length ? f.calls.map(c => esc(c.name + ' ' + (c.command ?? c.args))).join('<br>') : '0'],
+      ['fake calls this turn', `${ghosts(f).length} unmatched` + (f.fake.length > ghosts(f).length ? `, ${f.fake.length - ghosts(f).length} matched a real call` : '')],
+    ]);
+  } else if (s.kind === 'void'){
+    head = `<span class="op" style="width:.7rem;height:.7rem;display:inline-block;border-radius:2px;outline:1px dotted var(--text-3)"></span>no execute_tool span${status('ok')}`;
+    body = kv([
+      ['chat output tool_calls', '<span class="hl-warn">0</span>'],
+      ['gen_ai.usage.input_tokens', `<span class="hl-lamp">${n(f.in)}</span>` + (ceilingOf(run) ? ` <span style="color:var(--text-3)">· ${esc(ceilingOf(run).label)}</span>` : '')],
+      ['grue.history_chars', n(f.hist)],
+      ['gen_ai.output.messages', f.text.trim() ? esc(f.text.trim()) : '<span style="color:var(--text-3)">(empty: no text and no tool call)</span>', 'long'],
+    ]);
+  } else { head = esc(s.name); body = ''; }
+  $('#detail').innerHTML = `<div class="dh">${head}</div>${body}`;
+}
+
+/* ───────── case caption ───────── */
+function renderCase(){
+  const f = S.frames[S.i], p = S.preset, run = S.run, c = ceilingOf(run);
+  let chip = p ? `Case ${p.key.toUpperCase()}` : 'Turn', title = p ? p.title : `${run.variant} · ${shortModel(run.model)} · seed ${run.seed}`, fact = '';
+  const k = f.calls ? f.calls.length : 0;
+  if (f.kind === 'error'){
+    const e = f.error;
+    fact = `Turn ${f.n} never came back: <b class="e">${esc(e.type)}</b>. Last logged request: <b>${n(f.prevIn)}</b> input tokens` + (c ? `, limit ${n(c.tokens)}.` : '.');
+    if (e.detail) fact += ` ${esc(e.detail)}`;
+    else if (e.related){
+      const m = e.related.match(/input length (\d+) exceeds maximum input length (\d+)/);
+      fact += m ? ` Same error in the debug rerun: <b class="e">input ${n(+m[1])} &gt; ${n(+m[2])}</b>.` : '';
+    }
+  } else if (p && p.key === 'a'){
+    fact = `Turn ${f.n}: input <b>${n(f.in)}</b> tokens · history sent <b>${n(f.hist)}</b> chars · ` +
+           (k ? `execute_tool ×${k}` : `<b class="w">no execute_tool span</b>`);
+  } else if (p && p.key === 'b'){
+    const c0 = f.calls.find(x => x.rejected);
+    fact = c0 ? `Turn ${f.n}: send_command <b>"${esc(c0.command)}"</b> → <b class="w">parser rejected</b> · repeat ${c0.repeat}. Advent has no USE verb.`
+              : `Turn ${f.n}: ${k ? `execute_tool ×${k}` : 'no tool call'}`;
+  } else if (p && p.key === 'c' && f.fake && f.fake.length){
+    fact = `The text holds <b>${f.fake.length}</b> <span style="color:var(--ghost)">!function_call</span> lines. execute_tool spans recorded: <b>${k}</b>` +
+           (k ? ` (${esc(f.calls.map(x => x.command ?? x.name).join(', '))})` : '') + `.`;
+  } else {
+    const bits = [];
+    if (f.in != null) bits.push(`input <b>${n(f.in)}</b> tokens`);
+    if (!k) bits.push(`<b class="w">no execute_tool span</b>`); else bits.push(`execute_tool ×${k}`);
+    if (f.rejected) bits.push(`<b class="w">parser rejected</b>`);
+    if (f.loop) bits.push(`<b class="w">loop</b>`);
+    if (ghosts(f).length) bits.push(`<b class="e">${plural(ghosts(f).length, 'fake call')}</b>`);
+    if (f.calls && f.calls.some(x => x.error)) bits.push(`<b class="e">tool error</b>`);
+    fact = `Turn ${f.n}: ` + bits.join(' · ');
+  }
+  $('#case').innerHTML = `<span class="chip ${p ? '' : 'off'}">${chip}</span><span class="title">${esc(title)}</span><span class="fact">${fact}</span>`;
+}
+
+/* ───────── timeline strip (SVG) ───────── */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const chart = $('#chart');
+let CH = null; // geometry of the last draw
+function el(tag, attrs, parent){ const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function drawChart(){
+  const run = S.run; if (!run) return;
+  const W = chart.clientWidth, H = chart.clientHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  chart.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  chart.innerHTML = '';
+  const fr = S.frames, N = fr.length;
+  const padL = 9.6*rem, padR = 6.2*rem, top = 1.3*rem;
+  const lanes = [
+    {key:'rej', label:'parser rejected', color:'var(--warn)', test:f => f.rejected},
+    {key:'loop', label:'loop', color:'var(--warn)', test:f => f.loop},
+    {key:'void', label:'no tool span', color:'var(--text-2)', test:f => textOnly(f)},
+    {key:'fake', label:'fake call', color:'var(--ghost)', test:f => ghosts(f).length > 0},
+    {key:'err', label:'error', color:'var(--err)', test:f => f.kind === 'error' || (f.calls || []).some(c => c.error)},
+  ];
+  const laneH = 0.92*rem, lanesH = lanes.length * laneH, axisH = 1.5*rem;
+  const barsH = H - top - lanesH - axisH - 0.6*rem;
+  const x0 = padL, x1 = W - padR, bw = (x1 - x0) / Math.max(N, 1);
+  const c = ceilingOf(run);
+  const maxIn = Math.max(...fr.map(f => f.in || 0), c ? c.tokens : 0);
+  const yMax = maxIn * 1.12;
+  const y = v => top + barsH - (v / yMax) * barsH;
+  const maxHist = Math.max(...fr.map(f => f.hist || 0), 1);
+  const yh = v => top + barsH - (v / maxHist) * barsH * 0.78;
+  CH = {x0, bw, N, top, barsH, y};
+
+  // y ticks (left): tokens
+  const step = niceStep(yMax / 4);
+  for (let v = 0; v <= yMax; v += step){
+    el('line', {x1:x0, x2:x1, y1:y(v), y2:y(v), stroke:'var(--line-soft)', 'stroke-width':1}, chart);
+    const t = el('text', {x:x0 - 0.6*rem, y:y(v) + 0.32*rem, 'text-anchor':'end', 'font-size':0.74*rem, class:'num'}, chart); t.textContent = kfmt(v);
+  }
+  const yl = el('text', {x:0.2*rem, y:top + 0.2*rem, 'font-size':0.74*rem, 'letter-spacing':'0.1em'}, chart); yl.textContent = 'INPUT TOKENS';
+  const yl2 = el('text', {x:0.2*rem, y:top + 1.2*rem, 'font-size':0.7*rem}, chart); yl2.textContent = 'per turn (bars)';
+
+  // preset range band
+  const p = S.preset;
+  if (p){
+    const a = fr.findIndex(f => f.n >= p.from), b = fr.findLastIndex(f => f.n <= p.to);
+    if (a >= 0 && b >= a){
+      el('rect', {x:x0 + a*bw, y:top - 0.4*rem, width:(b - a + 1)*bw, height:barsH + 0.4*rem + lanesH + 0.2*rem, fill:'var(--lamp-glow)', rx:2}, chart);
+      el('line', {x1:x0 + a*bw, x2:x0 + (b+1)*bw, y1:top - 0.4*rem, y2:top - 0.4*rem, stroke:'var(--lamp)', 'stroke-width':1.5}, chart);
+    }
+  }
+
+  // bars
+  const g = el('g', {id:'bars'}, chart);
+  fr.forEach((f, i) => {
+    const x = x0 + i*bw + bw*0.16, w = Math.max(bw*0.68, 1);
+    if (f.kind === 'error'){
+      el('rect', {x, y:top, width:w, height:barsH, fill:'var(--err-soft)', stroke:'var(--err)', 'stroke-dasharray':'3 3', 'stroke-width':1.2, 'data-i':i}, g);
+      const t = el('text', {x:x - 0.5*rem, y:top + 0.9*rem, 'text-anchor':'end', 'font-size':0.76*rem, fill:'var(--err)', style:'fill:var(--err)'}, chart);
+      t.textContent = f.error.type + ' ✕';
+      return;
+    }
+    const v = f.in || 0;
+    el('rect', {x, y:y(v), width:w, height:Math.max(top + barsH - y(v), 1), rx:Math.min(1.5, w/3), 'data-i':i, class:'b'}, g);
+  });
+
+  // history chars line (right axis)
+  const pts = fr.filter(f => f.kind === 'turn' && f.hist != null).map(f => `${x0 + fr.indexOf(f)*bw + bw/2},${yh(f.hist)}`);
+  if (pts.length > 1) el('polyline', {points:pts.join(' '), fill:'none', stroke:'var(--ghost)', 'stroke-width':1.3, 'stroke-dasharray':'5 3', opacity:0.8, 'stroke-linejoin':'round'}, chart);
+  const hl = el('text', {x:x1 + 0.6*rem, y:yh(maxHist) + 0.3*rem, 'font-size':0.74*rem, class:'num'}, chart); hl.textContent = kfmt(maxHist) + ' chars';
+  const hl2 = el('text', {x:x1 + 0.6*rem, y:yh(maxHist) + 1.3*rem, 'font-size':0.68*rem}, chart); hl2.textContent = 'history';
+  el('line', {x1:x1 + 0.1*rem, x2:x1 + 0.45*rem, y1:yh(maxHist), y2:yh(maxHist), stroke:'var(--ghost)', 'stroke-width':1.3, 'stroke-dasharray':'3 2'}, chart);
+
+  // ceiling
+  if (c){
+    const yc = y(c.tokens);
+    el('line', {x1:x0, x2:x1, y1:yc, y2:yc, stroke:'var(--err)', 'stroke-width':1.5, 'stroke-dasharray':'6 4'}, chart);
+    const t = el('text', {x:x0 + 0.5*rem, y:yc - 0.42*rem, 'font-size':0.82*rem, style:'fill:var(--err)', 'font-weight':560}, chart);
+    t.textContent = `${c.label} · ${c.note}`;
+  }
+
+  // lanes
+  lanes.forEach((L, li) => {
+    const ly = top + barsH + 0.6*rem + li*laneH;
+    const t = el('text', {x:x0 - 0.6*rem, y:ly + laneH*0.68, 'text-anchor':'end', 'font-size':0.7*rem}, chart); t.textContent = L.label;
+    el('line', {x1:x0, x2:x1, y1:ly + laneH/2, y2:ly + laneH/2, stroke:'var(--line-soft)', 'stroke-width':1}, chart);
+    fr.forEach((f, i) => {
+      if (!L.test(f)) return;
+      const cx = x0 + i*bw + bw/2, cy = ly + laneH/2, r = Math.min(laneH*0.3, bw*0.42);
+      if (L.key === 'void') el('circle', {cx, cy, r:r*0.85, fill:'none', stroke:L.color, 'stroke-width':1.2}, chart);
+      else if (L.key === 'fake') el('rect', {x:cx - r, y:cy - r, width:2*r, height:2*r, fill:'none', stroke:L.color, 'stroke-width':1.2, 'stroke-dasharray':'2 1.5', transform:`rotate(45 ${cx} ${cy})`}, chart);
+      else if (L.key === 'rej'){ el('path', {d:`M${cx-r} ${cy-r}L${cx+r} ${cy+r}M${cx+r} ${cy-r}L${cx-r} ${cy+r}`, stroke:L.color, 'stroke-width':1.6, 'stroke-linecap':'round'}, chart); }
+      else if (L.key === 'loop') el('circle', {cx, cy, r, fill:L.color}, chart);
+      else el('rect', {x:cx - r, y:cy - r, width:2*r, height:2*r, fill:L.color, rx:1}, chart);
+    });
+  });
+
+  // x axis
+  const ay = H - 0.45*rem;
+  const xstep = N > 60 ? 10 : N > 25 ? 5 : N > 10 ? 2 : 1;
+  fr.forEach((f, i) => {
+    if (f.n % xstep && i !== N - 1 && i !== 0) return;
+    const t = el('text', {x:x0 + i*bw + bw/2, y:ay, 'text-anchor':'middle', 'font-size':0.72*rem, class:'num'}, chart); t.textContent = f.n;
+  });
+  const xl = el('text', {x:0.2*rem, y:ay, 'font-size':0.72*rem, 'letter-spacing':'0.1em'}, chart); xl.textContent = 'TURN';
+
+  // playhead
+  const ph = el('g', {id:'ph'}, chart);
+  el('line', {x1:0, x2:0, y1:top - 0.9*rem, y2:top + barsH + lanesH + 0.6*rem, stroke:'var(--lamp)', 'stroke-width':1.5}, ph);
+  el('path', {d:`M${-0.38*rem} ${top - 1.25*rem}h${0.76*rem}l${-0.38*rem} ${0.45*rem}z`, fill:'var(--lamp)'}, ph);
+  updateChart(true);
+}
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
+function updateChart(instant){
+  if (!CH) return;
+  const ph = chart.querySelector('#ph'); if (!ph) return;
+  const x = CH.x0 + S.i*CH.bw + CH.bw/2;
+  ph.style.transition = (instant || reduced) ? 'none' : `transform var(--t-ui) var(--ease-out)`;
+  ph.style.transform = `translateX(${x}px)`;
+  chart.querySelectorAll('#bars rect.b').forEach(r => {
+    const i = +r.dataset.i;
+    r.setAttribute('fill', i === S.i ? 'var(--lamp)' : i < S.i ? 'var(--agent)' : 'var(--bg-4)');
+  });
+}
+function scrubAt(ev){
+  if (!CH) return;
+  const b = chart.getBoundingClientRect();
+  const i = Math.floor((ev.clientX - b.left - CH.x0) / CH.bw);
+  if (i >= 0 && i < CH.N && i !== S.i){ stop(); go(i); }
+}
+chart.addEventListener('pointerdown', e => { chart.setPointerCapture(e.pointerId); scrubAt(e); });
+chart.addEventListener('pointermove', e => { if (chart.hasPointerCapture(e.pointerId)) scrubAt(e); });
+
+/* ───────── compare view ───────── */
+function buildCompare(){
+  const root = $('#compare');
+  const models = [...new Set(RUNS.map(r => r.model))];
+  const local = models.filter(m => (BY_ID[RUNS.find(r => r.model === m).id].provider === 'ollama'));
+  const model = S.cmpModel || local[0] || models[0];
+  S.cmpModel = model;
+  const runs = RUNS.filter(r => r.model === model);
+  const variants = DATA.variants.filter(v => runs.some(r => r.variant === v));
+  const seeds = [...new Set(runs.map(r => r.seed))].sort((a,b) => a - b);
+  const prov = runs[0].provider, c = DATA.ceilings[prov];
+  const maxT = Math.max(...runs.map(r => (r.summary && r.summary.max_turns) || r.turns.length), ...runs.map(r => r.turns.length));
+  const yMax = Math.max(...runs.flatMap(r => r.turns.map(t => t.in || 0)), c ? c.tokens : 0) * 1.08;
+  const COLORS = ['var(--text-2)', 'var(--lamp)', 'var(--tool)', 'oklch(0.78 0.12 140)', 'oklch(0.75 0.11 330)', 'oklch(0.80 0.08 250)'];
+
+  const stats = v => {
+    const rs = runs.filter(r => r.variant === v), done = rs.filter(r => !r.in_progress);
+    const tot = done.map(r => r.turns.reduce((a, t) => a + (t.in || 0) + (t.out || 0), 0)).sort((a,b) => a - b);
+    const med = tot.length ? tot[Math.floor((tot.length - 1)/2)] + (tot.length % 2 ? 0 : (tot[tot.length/2] - tot[Math.floor((tot.length - 1)/2)]) / 2) : null;
+    const allT = rs.flatMap(r => r.turns);
+    const pts = done.map(r => r.summary.points_gained);
+    const atCeil = c ? rs.filter(r => r.turns.some(t => (t.in || 0) >= c.tokens * 0.97)).length : 0;
+    return {rs, done, med, textOnly: allT.length ? allT.filter(t => !t.calls.length).length / allT.length : 0,
+            pts, atCeil, prog: rs.length - done.length};
+  };
+
+  // overview: median input tokens per turn, by variant
+  const ovW = 1300, ovH = 330, L = 70, R = 20, T = 24, B = 46;
+  const X = t => L + (t - 1) / Math.max(maxT - 1, 1) * (ovW - L - R), Y = v => T + (1 - v / yMax) * (ovH - T - B);
+  let ov = `<svg viewBox="0 0 ${ovW} ${ovH}" role="img" aria-label="Median input tokens per turn by variant">`;
+  const step = niceStep(yMax / 4);
+  for (let v = 0; v <= yMax; v += step) ov += `<line x1="${L}" x2="${ovW - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-soft)"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end" font-size="12">${kfmt(v)}</text>`;
+  for (let t = 1; t <= maxT; t += (maxT > 40 ? 10 : 5)) ov += `<text x="${X(t)}" y="${ovH - B + 18}" text-anchor="middle" font-size="12">${t}</text>`;
+  ov += `<text x="${(L + ovW - R)/2}" y="${ovH - 6}" text-anchor="middle" font-size="12" letter-spacing="1.2">TURN</text>`;
+  ov += `<text transform="translate(14 ${(T + ovH - B)/2}) rotate(-90)" text-anchor="middle" font-size="12" letter-spacing="1.2">INPUT TOKENS / TURN (MEDIAN)</text>`;
+  if (c) ov += `<line x1="${L}" x2="${ovW - R}" y1="${Y(c.tokens)}" y2="${Y(c.tokens)}" stroke="var(--err)" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${L + 8}" y="${Y(c.tokens) - 7}" font-size="13" style="fill:var(--err)">${esc(c.label)}</text>`;
+  let legend = '';
+  variants.forEach((v, k) => {
+    const rs = runs.filter(r => r.variant === v);
+    const pts = [];
+    for (let t = 1; t <= maxT; t++){
+      const vals = rs.map(r => r.turns.find(x => x.n === t)).filter(Boolean).map(x => x.in || 0).sort((a,b) => a - b);
+      if (vals.length < Math.max(1, Math.ceil(rs.length / 2))) continue; // need at least half the runs alive at this turn
+      const m = vals.length % 2 ? vals[(vals.length - 1)/2] : (vals[vals.length/2 - 1] + vals[vals.length/2]) / 2;
+      pts.push(`${X(t)},${Y(m)}`);
+    }
+    const col = COLORS[k % COLORS.length];
+    ov += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${v === 'baseline' ? 2 : 2.4}" vector-effect="non-scaling-stroke" stroke-linejoin="round" ${v === 'baseline' ? 'stroke-dasharray="5 3"' : ''}/>`;
+    const st = stats(v);
+    legend += `<div><span class="sw ${v === 'baseline' ? 'd' : ''}" style="border-color:${col}"></span>${esc(v)} <span style="color:var(--text-3)">· ${plural(st.rs.length, 'run')}${st.prog ? `, ${st.prog} in progress` : ''}</span></div>`;
+  });
+  ov += `</svg>`;
+
+  // small multiples
+  const cols = `minmax(12rem, 15rem) repeat(${seeds.length}, minmax(0, 1fr))`;
+  let grid = `<div class="cmp-grid" style="grid-template-columns:${cols}"><div></div>` + seeds.map(s => `<div class="colh">seed ${s}</div>`).join('');
+  variants.forEach((v, vk) => {
+    const st = stats(v);
+    grid += `<div class="rowh"><div class="v">${esc(v)}</div><div class="s">${plural(st.done.length, 'finished run')}${st.prog ? ` + ${st.prog} running` : ''}<br>
+      median <b>${st.med != null ? n(Math.round(st.med)) : '–'}</b> tokens / run<br>
+      points gained <b>${st.pts.length ? (st.pts.every(p => p === 0) ? '0 in all' : st.pts.join(', ')) : '–'}</b><br>
+      text-only turns <b>${Math.round(st.textOnly * 100)}%</b>${c ? `<br>reached ${kfmt(c.tokens)} ceiling <b>${st.atCeil} / ${st.rs.length}</b>` : ''}</div></div>`;
+    seeds.forEach((s, si) => {
+      const r = runs.find(x => x.variant === v && x.seed === s);
+      if (!r){ grid += `<div class="cell empty"><div class="cl">no run</div></div>`; return; }
+      const w = 300, h = 150, pl = si === 0 ? 44 : 4, pb = vk === variants.length - 1 ? 24 : 4, pt = 6;
+      const bw = (w - pl - 2) / maxT, yy = v2 => pt + (1 - v2 / yMax) * (h - pt - pb);
+      let svg = `<svg viewBox="0 0 ${w} ${h}" aria-label="${esc(r.id)} input tokens per turn">`;
+      svg += `<line x1="${pl}" x2="${w}" y1="${yy(0)}" y2="${yy(0)}" stroke="var(--line)"/>`;
+      if (si === 0){ const st2 = niceStep(yMax / 2); for (let q = st2; q <= yMax; q += st2) svg += `<text x="${pl - 4}" y="${yy(q) + 3}" text-anchor="end" font-size="17">${kfmt(q)}</text>`; svg += `<text x="${pl - 4}" y="${yy(0)}" text-anchor="end" font-size="17">0</text>`; }
+      if (vk === variants.length - 1) [1, Math.round(maxT/2), maxT].forEach(t => svg += `<text x="${Math.min(Math.max(pl + (t - 0.5) * bw, pl + 6), w - 14)}" y="${h - 3}" text-anchor="middle" font-size="17">${t}</text>`);
+      r.turns.forEach(t => {
+        const v2 = t.in || 0, x = pl + (t.n - 1) * bw;
+        svg += `<rect x="${x + bw*0.12}" y="${yy(v2)}" width="${Math.max(bw*0.76, 0.6)}" height="${Math.max(yy(0) - yy(v2), 0.5)}" fill="${t.calls.length ? COLORS[vk % COLORS.length] : 'var(--bg-4)'}"/>`;
+      });
+      if (r.error){ const x = pl + (r.error.turn - 1) * bw; svg += `<rect x="${x}" y="${pt}" width="${Math.max(bw, 2)}" height="${yy(0) - pt}" fill="var(--err)" opacity="0.8"/>`; }
+      if (c) svg += `<line x1="${pl}" x2="${w}" y1="${yy(c.tokens)}" y2="${yy(c.tokens)}" stroke="var(--err)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      svg += `</svg>`;
+      const tot = r.turns.reduce((a, t) => a + (t.in || 0) + (t.out || 0), 0);
+      const end = r.in_progress ? '<span>running</span>' : r.error ? `<span class="e">${esc(r.error.type.replace(/Error$/,''))}</span>` : '';
+      grid += `<div class="cell" data-run="${esc(r.id)}" title="${esc(r.id)} · open in replay"><div class="cl"><b class="num">${kfmt(tot)}</b> tok · ${r.turns.length} t ${end}</div>${svg}</div>`;
+    });
+  });
+  grid += `</div>`;
+
+  const picker = `<label class="picker"><span class="sr">Model</span><select id="cmp-model">${models.map(m => `<option value="${esc(m)}" ${m === model ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>`;
+  root.innerHTML = `<div class="cmp-head"><div><div class="eyebrow">Compare · ${esc(model)}${prov === 'ollama' ? ' · local, Ollama' : ''}</div>
+      <h1>Input tokens per turn, by variant and seed</h1>
+      <p>Every bar is one logged turn; bar height is <code>gen_ai.usage.input_tokens</code> on that turn’s chat span. Same axes in every cell: 0–${kfmt(Math.round(yMax))} tokens, turns 1–${maxT}. Grey bars are turns with no tool call.${c ? ` Dashed red line: ${esc(c.label)} (${esc(c.note)}).` : ''}</p></div>${picker}</div>
+    <div class="overview"><div>${ov}</div><div class="legend">${legend}<p>Median of the runs still going at each turn, drawn only while at least half of a variant’s runs are alive. Click any cell below to open that run in Replay.</p></div></div>
+    ${grid}`;
+  root.querySelector('#cmp-model').addEventListener('change', e => { S.cmpModel = e.target.value; buildCompare(); });
+  root.querySelectorAll('.cell[data-run]').forEach(cell => cell.addEventListener('click', () => { clearPreset(); showView('replay'); loadRun(cell.dataset.run, 1); }));
+}
+
+/* ───────── views, hash, keys ───────── */
+function showView(v){
+  S.view = v;
+  $('#replay').hidden = v !== 'replay'; $('#compare').hidden = v !== 'compare';
+  $('#tab-replay').setAttribute('aria-selected', String(v === 'replay'));
+  $('#tab-compare').setAttribute('aria-selected', String(v === 'compare'));
+  if (v === 'compare'){ stop(); buildCompare(); } else requestAnimationFrame(drawChart);
+  writeHash();
+}
+$('#tab-replay').onclick = () => showView('replay');
+$('#tab-compare').onclick = () => showView('compare');
+
+function writeHash(){
+  if (!S.run) return;
+  const h = S.view === 'compare' ? 'view=compare' :
+    (S.preset ? `case=${S.preset.key}&turn=${S.frames[S.i].n}` : `run=${encodeURIComponent(S.run.id)}&turn=${S.frames[S.i].n}`);
+  history.replaceState(null, '', '#' + h);
+}
+function readHash(){
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get('view') === 'compare'){ loadRun(RUNS[0].id, 1); showView('compare'); return; }
+  const t = q.get('turn') ? +q.get('turn') : null;
+  if (q.get('case')){ applyPreset(q.get('case'), t); return; }
+  if (q.get('run') && BY_ID[q.get('run')]){ loadRun(q.get('run'), t ?? 1); return; }
+  applyPreset('a', 55);
+}
+
+const help = $('#help');
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'Escape'){ help.classList.remove('on'); return; }
+  if (k === '?'){ help.classList.toggle('on'); return; }
+  if (k === 'c'){ showView('compare'); return; }
+  if (k === 'r'){ showView('replay'); return; }
+  if (S.view !== 'replay') return;
+  if (k === ' '){ e.preventDefault(); S.playing ? stop() : play(); }
+  else if (k === 'ArrowRight'){ e.preventDefault(); stop(); go(S.i + (e.shiftKey ? 10 : 1)); }
+  else if (k === 'ArrowLeft'){ e.preventDefault(); stop(); go(S.i - (e.shiftKey ? 10 : 1)); }
+  else if (k === 'Home'){ stop(); go(0, {jump:true}); }
+  else if (k === 'End'){ stop(); go(S.frames.length - 1, {jump:true}); }
+  else if (k === ']' || k === '+' || k === '='){ setSpeed(SPEEDS[Math.min(SPEEDS.indexOf(S.speed) + 1, SPEEDS.length - 1)]); }
+  else if (k === '[' || k === '-'){ setSpeed(SPEEDS[Math.max(SPEEDS.indexOf(S.speed) - 1, 0)]); }
+  else if (/^[1-6]$/.test(k)){ const p = PRESETS[+k - 1]; if (p && p.run) applyPreset(p.key); }
+  else if (k === 'ArrowDown' || k === 'ArrowUp'){
+    e.preventDefault();
+    const ids = spansOf(S.frames[S.i]).filter(s => s.kind !== 'more').map(s => s.id);
+    const j = Math.max(0, Math.min(ids.length - 1, ids.indexOf(S.sel) + (k === 'ArrowDown' ? 1 : -1)));
+    S.sel = ids[j]; markSel(); renderDetail();
+  }
+});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawChart, 120); });
+readHash();
+</script>
+</body>
+</html>

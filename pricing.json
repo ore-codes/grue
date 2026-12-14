@@ -1,0 +1,53 @@
+{
+  "_about": "Hosted models: USD per 1M input/output tokens, OpenRouter list prices checked 2026-12-13. Local models (\"local\": true): electricity only, estimated as watts x run wall-clock seconds / 3,600,000 x usd_per_kwh. Local runs are on an Apple M4 MacBook Pro (16 GB); 35 W is an estimate of whole-machine draw during sustained inference, not a measurement. usd_per_kwh 0.30 is a deliberately high retail rate so the local model is not flattered. Hardware cost is not included.",
+  "electricity": {
+    "gpu_watts": 35,
+    "usd_per_kwh": 0.3
+  },
+  "models": {
+    "gpt-4o-mini": {
+      "input_per_1m": 0.15,
+      "output_per_1m": 0.6
+    },
+    "gpt-4o": {
+      "input_per_1m": 2.5,
+      "output_per_1m": 10.0
+    },
+    "qwen2.5:7b": {
+      "local": true
+    },
+    "qwen2.5:14b": {
+      "local": true
+    },
+    "llama3.1:8b": {
+      "local": true
+    },
+    "llama3.2:3b": {
+      "local": true
+    },
+    "mock-7b": {
+      "local": true,
+      "gpu_watts": 0
+    },
+    "mock-14b": {
+      "local": true,
+      "gpu_watts": 0
+    },
+    "mock-1b": {
+      "local": true,
+      "gpu_watts": 0
+    },
+    "qwen/qwen-2.5-72b-instruct": {
+      "input_per_1m": 0.36,
+      "output_per_1m": 0.4
+    },
+    "qwen/qwen3-32b": {
+      "input_per_1m": 0.08,
+      "output_per_1m": 0.28
+    },
+    "meta-llama/llama-3.3-70b-instruct": {
+      "input_per_1m": 0.59,
+      "output_per_1m": 0.79
+    }
+  }
+}

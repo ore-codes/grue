@@ -1,0 +1,37 @@
+{
+  "run_id": "notes-qwen2.5_7b-s3-b0eb0490",
+  "variant": "notes",
+  "model": "qwen2.5:7b",
+  "parser_model": null,
+  "provider": "ollama",
+  "seed": 3,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 35,
+  "max_turns": 80,
+  "moves": 14,
+  "input_tokens": 26971,
+  "output_tokens": 1898,
+  "total_tokens": 28869,
+  "tokens_by_model": {
+    "qwen2.5:7b": {
+      "input": 26971,
+      "output": 1898
+    }
+  },
+  "wall_s": 2077.68,
+  "model_calls": 35,
+  "loops_detected": 1,
+  "nudges": 0,
+  "parse_errors": 12,
+  "commands_sent": 26,
+  "no_change_commands": 17,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 5,
+  "end_reason": "model_error: APITimeoutError",
+  "error_detail": "Request timed out.",
+  "manual_llm_spans": false
+}

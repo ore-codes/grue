@@ -1,0 +1,41 @@
+{
+  "run_id": "notes+loop+map+planner-qwen2.5_7b-s2-2c215432",
+  "variant": "notes+loop+map+planner",
+  "model": "qwen2.5:7b",
+  "parser_model": "qwen2.5:1.5b",
+  "provider": "ollama",
+  "seed": 2,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 76,
+  "max_turns": 80,
+  "moves": 12,
+  "input_tokens": 76667,
+  "output_tokens": 3326,
+  "total_tokens": 79993,
+  "tokens_by_model": {
+    "qwen2.5:7b": {
+      "input": 75005,
+      "output": 3233
+    },
+    "qwen2.5:1.5b": {
+      "input": 1662,
+      "output": 93
+    }
+  },
+  "wall_s": 1198.56,
+  "model_calls": 102,
+  "loops_detected": 0,
+  "nudges": 0,
+  "parse_errors": 14,
+  "commands_sent": 26,
+  "no_change_commands": 17,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 4,
+  "end_reason": "model_error: APITimeoutError",
+  "error_detail": "Request timed out.",
+  "manual_llm_spans": false
+}

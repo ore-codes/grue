@@ -1,0 +1,20 @@
+# game file: no explicit licence, fetch_game.py downloads it
+games/*.z5
+
+# demo video and its recording tools (video is on YouTube)
+post/video/
+post/video-work/
+
+# python / os / editor
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.*
+.DS_Store
+._*
+.playwright-mcp/
+
+# smoke and debug runs
+runs/_*/

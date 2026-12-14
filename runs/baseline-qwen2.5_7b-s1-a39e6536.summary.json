@@ -1,0 +1,36 @@
+{
+  "run_id": "baseline-qwen2.5_7b-s1-a39e6536",
+  "variant": "baseline",
+  "model": "qwen2.5:7b",
+  "parser_model": null,
+  "provider": "ollama",
+  "seed": 1,
+  "start_score": 36,
+  "final_score": 36,
+  "points_gained": 0,
+  "max_score": 350,
+  "turns": 80,
+  "max_turns": 80,
+  "moves": 0,
+  "input_tokens": 189632,
+  "output_tokens": 2588,
+  "total_tokens": 192220,
+  "tokens_by_model": {
+    "qwen2.5:7b": {
+      "input": 189632,
+      "output": 2588
+    }
+  },
+  "wall_s": 293.76,
+  "model_calls": 80,
+  "loops_detected": 0,
+  "nudges": 0,
+  "parse_errors": 1,
+  "commands_sent": 1,
+  "no_change_commands": 1,
+  "usage_missing": 0,
+  "tool_errors": 0,
+  "rooms_mapped": 0,
+  "end_reason": "max_turns",
+  "manual_llm_spans": false
+}
