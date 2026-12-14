@@ -4,7 +4,7 @@ An AI agent that plays *Colossal Cave Adventure*, the 1976 text adventure, with 
 
 GRUE runs the game in [Jericho](https://github.com/microsoft/jericho) and lets a language model play it through six tools. It compares a small open-weight model on a laptop (`qwen2.5:7b` on Ollama) with a large hosted one (`qwen-2.5-72b-instruct` on OpenRouter). Each fix the traces pointed to is a flag, so every version of the agent can be rerun and compared.
 
-The write-up is on DEV: [post link]. Two-minute demo, all in Sentry: [youtu.be/vn7yTBXvt5Y](https://youtu.be/vn7yTBXvt5Y).
+The write-up is on DEV: [My agent found the magic word, said it, and teleported itself out of the cave](https://dev.to/quodline/my-agent-found-the-magic-word-said-it-and-teleported-itself-out-of-the-cave-2la4). Two-minute demo, all in Sentry: [youtu.be/vn7yTBXvt5Y](https://youtu.be/vn7yTBXvt5Y).
 
 ## what the traces found
 
