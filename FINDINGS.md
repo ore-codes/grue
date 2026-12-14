@@ -1,6 +1,6 @@
 # GRUE: what the baseline traces showed
 
-These are working notes for the post. The numbers come from `runs/` on the experiment machine and `analyze.py`.
+What each failure looked like in the traces, and what fixed it. The numbers come from `runs/` and `analyze.py`.
 
 ## Baseline (no fixes), 10 runs per model, 80-turn cap, seeds 0-9
 
@@ -16,11 +16,7 @@ Advent gives 36 points at start, so "points gained" is the score minus 36.
 - **Trace clue:** on the `chat qwen2.5:7b` spans, `gen_ai.usage.input_tokens` climbs every turn and then flattens at 4,0xx from about turn 55. Meanwhile `grue.history_chars` on `invoke_agent` keeps growing, from 719 to 29,201 characters (x40).
 - **Cause:** Ollama's default context window (`num_ctx`) is 4,096 tokens. Anything longer gets cut from the front, without an error. The front holds the system prompt and the first game text.
 - **Effect:** in seed 0, the model calls a tool on most turns up to turn 60. From turn 61 to 80 it calls almost none and just writes prose. 9 of 10 runs hit the ceiling. Seed 9 never did: it peaked at 2,222 input tokens because 77 of its 80 turns were prose with no tool call, so there was little history to grow.
-- **Twist for the post:** the `gen_ai.request.messages` attribute on the span still contains the full prompt, because Sentry records what was sent, not what the model saw. The token count gives it away.
-
-**Screenshots:**
-- (a) Agents → LLM Calls for `baseline-qwen2.5_7b-s0-b068bcc4`, sorted by time, showing input tokens flattening at ~4,095.
-- (b) The trace for turns 60-64, with `invoke_agent` spans that have a chat span but no `execute_tool` children.
+- **Why the prompt looks complete in Sentry:** the `gen_ai.request.messages` attribute on the span still contains the full prompt, because Sentry records what was sent, not what the model saw. The token count gives it away.
 
 ## Failure 2: commands the parser rejects (local)
 
@@ -31,18 +27,12 @@ Advent gives 36 points at start, so "points gained" is the score minus 36.
   - `shine lamp into slit` x4. Seed 0, turns 53-60.
 - **Rates:** 31% of local commands and 51% of hosted commands were rejected.
 
-**Screenshot:** (c) a span list filtered to `grue.parser_rejected:true` for one run, or the trace waterfall for seed 2, turns 24-26.
-
 ## Failure 3: the missing span (hosted)
 
 - **Trace clue:** on an `invoke_agent` turn, the assistant text says `!function_call:{"id": "call_…", "call": "send_command", "arguments": {"command": "go north"}}`, but the turn has no matching `execute_tool` span. The model wrote a tool call as text instead of making one.
 - **Frequency:** it happens in all 10 hosted runs and none of the local ones. It snowballs: once fake calls are in the history, the model imitates them. Seed 4 had them on turns 12 and 14-19, and then the API rejected the request (BadRequestError, captured as a Sentry issue linked to the trace). The exact error text is in the seed-0 debug rerun below.
 - **Never fixed:** text tool calls appear in 10 of 10 hosted games in every version (baseline, notes+loop+map, +budget, +hints), 40 of 40. No fix targeted it.
 - **A false lead I checked:** the detector flagged "I've taken the keys, food, lamp and bottle" with no take call that turn. Replaying the commands in Jericho showed the items really were in the inventory from earlier turns. The claim was true, so this was not a missing span.
-
-**Screenshots:**
-- (d) The seed-2 turn-12 trace: chat span output showing the `!function_call` text, next to one real `execute_tool send_command` (`go outside`).
-- (e) The BadRequestError issue in Sentry, with its trace link.
 
 **Ollama's own log confirms it** (`/opt/homebrew/var/log/ollama.log`):
 - `msg="vram-based default context" total_vram="11.8 GiB" default_num_ctx=4096`
@@ -63,7 +53,7 @@ Advent gives 36 points at start, so "points gained" is the score minus 36.
 - **Same root cause as Failure 1, opposite symptom:**
   - The local 7B fails *silently*: Ollama truncates at 4,096 tokens.
   - The hosted 72B fails *loudly*: the provider rejects the request, and Sentry captures it as an issue linked to the trace.
-- This is the post's pivot: one bug (history with no limit) shows up as two different symptoms in the traces.
+- One bug (history with no limit) shows up as two different symptoms in the traces.
 
 ## Caveats checked by replaying the logs
 
@@ -143,7 +133,7 @@ The system prompt gets general adventure advice (carry a light, unlock locked th
   - t66 `take rod`. The model's own words: "There is a note on the wall that says 'Magic word XYZZY'... Let's try using it to see if it does anything interesting."
   - **t67 `XYZZY` → Inside Building.** The magic word teleported it back to the surface, out of the cave. The first points (+25) are in the Hall of Mists, 4 moves from the Debris Room (`W`, `W`, `W`, `D` in the game's walkthrough, checked in Jericho).
   - t68-80: it wandered the building (`north`, `up`, `down`, `examine pipes`, `peer in pipes`) and never said XYZZY again. Saying it again would have taken it straight back.
-- **Why this is the post's best trace:** it's a planning failure Sentry shows step by step. The `execute_tool` span for `XYZZY` shows `grue.location` going from In Debris Room to Inside Building, `grue.score_delta` = 0, and then 13 turns of no progress. The agent had every item it needed and teleported itself out.
+- **Why this trace matters:** it's a planning failure Sentry shows step by step. The `execute_tool` span for `XYZZY` shows `grue.location` going from In Debris Room to Inside Building, `grue.score_delta` = 0, and then 13 turns of no progress. The agent had every item it needed and teleported itself out.
 
 ## Hints variant, local qwen2.5:7b, 2026-12-14
 
@@ -151,7 +141,7 @@ The system prompt gets general adventure advice (carry a light, unlock locked th
 - Parser rejections fell from 25.1% (budget, no hint) to 14.3%. On the hosted model the same hint barely moved it (14.4% → 13.5%), because it was already low.
 - Only **seed 3** reached Outside Grate (7 rooms, 53 moves). It held the keys and sent `look grate` four times, never `unlock grate with keys`, though the hint gives that exact pattern.
 - **367 of 779 turns had no tool call at all** (seed 4: 60 of 80; seed 5: 58 of 67, 0 moves). The 7B model describes an action and stops. Advice doesn't fix that.
-- Contrast for the post: the same hint got the 72B model into the cave (seed 9) and the 7B model only to the gate.
+- Contrast: the same hint got the 72B model into the cave (seed 9) and the 7B model only to the gate.
 
 ## Fix 6: explore (untried directions), hosted, 2026-12-14
 
